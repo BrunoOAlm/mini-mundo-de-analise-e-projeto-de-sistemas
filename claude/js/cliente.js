@@ -15,6 +15,9 @@
 
   FC.validaBusca = function (b) {
     var erros = [];
+    // buscas salvas antes da mudança podem ter hora vazia (opção "Fechada")
+    if (!/^\d\d:\d\d$/.test(b.hIni)) b.hIni = "10:00";
+    if (!/^\d\d:\d\d$/.test(b.hFim)) b.hFim = "10:00";
     var lr = FC.lojaById(b.loja);
     if (!lr) erros.push({ campo: "loja", msg: "Escolha a loja de retirada." });
     if (!b.dIni) erros.push({ campo: "dIni", msg: "Informe a data de retirada." });
@@ -179,6 +182,8 @@
     }
     var lista = FC.unidadesDisponiveis(b.loja, ini, fim, { tipo: b.tipo, grupo: f.grupo, cambio: f.cambio, acess: f.acess });
     if (plano) lista = lista.filter(function (x) { return plano.grupos.indexOf(x.veiculo.grupo) >= 0; });
+    if (f.modelo) lista = lista.filter(function (x) { return x.veiculo.modelo === f.modelo; });
+    var modeloNota = f.modelo ? '<div class="note" style="margin-bottom:16px">' + icon("car", 16) + "<span>Mostrando só <strong>" + esc(f.modelo) + '</strong>, escolhido na frota. <button type="button" class="btn btn--link small" data-sair-modelo>Ver todos os modelos</button></span></div>' : "";
     var restr = cli && cli.cnh ? cli.cnh.restricoes || [] : [];
     if (f.soCompat && restr.length) {
       lista = lista.filter(function (x) { return FC.avaliaCondutor(cli.cnh, x.veiculo, fim).motivos.filter(function (m) { return m.indexOf("restrição") >= 0; }).length === 0; });
@@ -234,17 +239,18 @@
     }
 
     view.innerHTML = head + '<div class="container page"><div class="page-head"><div><h2 class="t-h3">' + lista.length + " unidade(s) para retirar em " + esc(lr.nome) + "</h2><p>" + FC.dtBR(ini) + " → " + FC.dtBR(fim) + " · " + dur.periodos + " período(s) de " + FC.cfg().periodoCobrancaHoras + " h" + rf("RF10") + "</p></div></div>" +
-      '<div class="layout-side" style="grid-template-columns:280px minmax(0,1fr)">' + filtrosHtml + '<div class="veh-list">' + (cards || vazio) +
+      '<div class="layout-side" style="grid-template-columns:280px minmax(0,1fr)">' + filtrosHtml + '<div class="veh-list">' + modeloNota + (cards || vazio) +
       '<p class="small muted">Preços de referência sem proteções, acessórios ou taxas. O total final é calculado e discriminado antes do pagamento.' + rf("RF55", "RF16") + "</p></div></div></div>";
 
     FC.bindSearchForm(view, function () { FC.render(); });
-    $("#f-grupo", view).addEventListener("change", function () { f.grupo = this.value; FC.render(); });
+    $("#f-grupo", view).addEventListener("change", function () { f.grupo = this.value; f.modelo = ""; FC.render(); });
     $("#f-cambio", view).addEventListener("change", function () { f.cambio = this.value; FC.render(); });
     $("#f-ordem", view).addEventListener("change", function () { f.ordem = this.value; FC.render(); });
     var fc = $("#f-compat", view); if (fc) fc.addEventListener("change", function () { f.soCompat = this.checked; FC.render(); });
     $$(".f-acess", view).forEach(function (c) { c.addEventListener("change", function () { f.acess = $$(".f-acess:checked", view).map(function (x) { return x.value; }); FC.render(); }); });
     view.addEventListener("click", function (e) {
       if (e.target.closest("[data-sair-plano]")) { FC.busca.plano = null; FC.render(); return; }
+      if (e.target.closest("[data-sair-modelo]")) { f.modelo = ""; FC.save(); FC.render(); return; }
       if (e.target.closest("[data-why]")) FC.modal("Por que esta unidade é recomendada?", "<p>Critério transparente: priorizamos a unidade que <strong>já está na loja de retirada</strong> (sem depender de transferência) e, entre elas, a de <strong>menor preço</strong> para o seu período. Nenhuma opção é escondida — você pode escolher qualquer unidade da lista." + rf("RF38") + "</p>");
       var alt = e.target.closest("[data-alt]");
       if (alt) { FC.busca.loja = alt.dataset.alt; FC.toast("Busca alterada para " + FC.lojaById(alt.dataset.alt).nome + " (aceita por você)."); FC.render(); }
@@ -503,8 +509,6 @@
     else {
       h += '<section class="box"><h3>Titular da reserva</h3><p>' + esc(cli.nome) + " · " + esc(cli.email) + " · " + esc(cli.docTipo) + " " + esc(FC.mascaraDoc(cli.doc)) + '</p><p class="small muted">Não é você? <button class="btn btn--link small" type="button" id="d-sair">Sair</button></p>' +
         (cli.bloqueado ? '<div class="note note--bad" style="margin-top:12px">' + icon("alert", 16) + "<span>Seu cadastro está em revisão (" + esc(cli.bloqueado.motivo) + "). Novas reservas estão suspensas até a conclusão. Fale com o atendimento." + rf("RF67") + "</span></div>" : "") + "</section>";
-      if (lr.tipo === "aeroporto") h += '<section class="box"><h3>Dados do voo (opcional)' + rf("RF48") + '</h3><p class="small muted">Usamos o voo só para acompanhar atrasos e organizar a retirada. Mudanças de voo não alteram o contrato automaticamente — altere a reserva se precisar.</p><div class="form-grid" style="margin-top:12px">' +
-        FC.fld("Companhia aérea", '<input class="inp" id="d-cia" value="' + esc((sel.voo || {}).cia || "") + '">') + FC.fld("Número do voo", '<input class="inp" id="d-voo" value="' + esc((sel.voo || {}).numero || "") + '" placeholder="Ex.: AB1234">') + "</div></section>";
       h += '<section class="box"><h3>Quem paga</h3>' + (FC.cfg().pagadorDistinto ? '<label class="chk"><input type="checkbox" id="d-pag"> Outra pessoa vai pagar (informaremos o link de pagamento a ela)</label>' : '<p class="small muted">O pagamento deve ser feito pelo titular. Pagador diferente do titular depende de aprovação da política (DP04).' + rf("RF47") + "</p>") + "</section>";
     }
     return h + nav("Voltar", "Continuar", !cli || !!(cli && cli.bloqueado));
@@ -514,8 +518,6 @@
     var s = $("#d-sair", view); if (s) s.addEventListener("click", function () { FC.sairCliente().then(FC.render); });
     $("#st-prev", view).addEventListener("click", function () { go(sel, 2); });
     $("#st-next", view).addEventListener("click", function () {
-      var cia = $("#d-cia", view), voo = $("#d-voo", view);
-      sel.voo = cia && (cia.value.trim() || voo.value.trim()) ? { cia: cia.value.trim(), numero: voo.value.trim().toUpperCase() } : null;
       go(sel, 4);
     });
   }

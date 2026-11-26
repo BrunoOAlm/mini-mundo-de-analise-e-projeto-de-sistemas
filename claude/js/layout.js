@@ -73,7 +73,7 @@
 
   /* ---------- Layout ---------- */
 
-  var PRODUTOS = [["#/", "Aluguel de carros"], ["#/frota?grupo=MOT1", "Motos"], ["#/produto/app", "Para motoristas de app"]];
+  var PRODUTOS = [["#/", "Aluguel de carros"], ["#/frota?tipo=moto", "Motos"], ["#/produto/app", "Para motoristas de app"]];
 var US = '<svg viewBox="0 0 22 22" aria-hidden="true"><rect width="22" height="22" fill="#fff"/><g fill="#b22234"><rect y="0" width="22" height="1.7"/><rect y="3.4" width="22" height="1.7"/><rect y="6.8" width="22" height="1.7"/><rect y="10.2" width="22" height="1.7"/><rect y="13.6" width="22" height="1.7"/><rect y="17" width="22" height="1.7"/><rect y="20.4" width="22" height="1.6"/></g><rect width="10" height="11.9" fill="#3c3b6e"/><g fill="#fff"><circle cx="2.5" cy="2.5" r=".7"/><circle cx="5" cy="2.5" r=".7"/><circle cx="7.5" cy="2.5" r=".7"/><circle cx="3.75" cy="5" r=".7"/><circle cx="6.25" cy="5" r=".7"/><circle cx="2.5" cy="7.5" r=".7"/><circle cx="5" cy="7.5" r=".7"/><circle cx="7.5" cy="7.5" r=".7"/><circle cx="3.75" cy="10" r=".7"/><circle cx="6.25" cy="10" r=".7"/></g></svg>';
   var BR = '<svg viewBox="0 0 22 22" aria-hidden="true"><rect width="22" height="22" fill="#009c3b"/><path d="M11 3.5 19.5 11 11 18.5 2.5 11z" fill="#ffdf00"/><circle cx="11" cy="11" r="4.2" fill="#002776"/></svg>';
   var ES = '<svg viewBox="0 0 22 22" aria-hidden="true"><rect width="22" height="22" fill="#c60b1e"/><rect y="5.5" width="22" height="11" fill="#ffc400"/>' +
@@ -94,7 +94,7 @@ var US = '<svg viewBox="0 0 22 22" aria-hidden="true"><rect width="22" height="2
   }
   function topbar() {
     var h = location.hash || "#/";
-    var ativo = h.indexOf("#/produto/") === 0 ? h : h.indexOf("grupo=MOT") >= 0 ? "#/frota?grupo=MOT1" : "#/";
+    var ativo = h.indexOf("#/produto/") === 0 ? h : h.indexOf("tipo=moto") >= 0 ? "#/frota?tipo=moto" : "#/";
     return '<div class="topbar"><div class="container"><nav aria-label="Produtos"><ul class="topbar__prods">' + PRODUTOS.map(function (p) {
       return '<li><a href="' + p[0] + '"' + (p[0] === ativo ? ' aria-current="page"' : "") + ">" + p[1] + "</a></li>";
     }).join("") + "</ul></nav>" +

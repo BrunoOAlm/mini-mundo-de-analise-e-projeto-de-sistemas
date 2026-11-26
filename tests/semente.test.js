@@ -7,8 +7,8 @@ const db = FC.buildSeed();
 const ADMINS = ["bruno@fallscar.com.br", "vladmir@fallscar.com.br", "cadu@fallscar.com.br"];
 const hojeISO = (d) => { const x = new Date(d); return x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + String(x.getDate()).padStart(2, "0"); };
 
-test("semente na versão 5", () => {
-  assert.equal(FC.SEED_VERSION, 5);
+test("semente na versão 6", () => {
+  assert.equal(FC.SEED_VERSION, 6);
 });
 
 test("três administradores gestores com acesso a todas as lojas e senha só em hash", () => {

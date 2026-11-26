@@ -23,7 +23,7 @@
     });
     return grupos.map(function (g) { return nomes[g.ini] + (g.fim !== g.ini ? "–" + nomes[g.fim] : "") + " " + g.h; }).join(" · ");
   }
-  function abertaAgora(l) { return FC.validaHorario(l, new Date()).ok; }
+  function abertaAgora(l) { var ex = FC.expediente(l, new Date()), hm = FC.horaBR(new Date()); return !ex.fechado && hm >= ex.abre && hm <= ex.fecha; }
   function infoLoja(l, km) {
     var exc = (l.excecoes || []).map(function (e) { return FC.dataBR(e.data + "T12:00:00") + ": " + (e.fechado ? "fechada" : "horário especial") + " (" + e.motivo + ")"; }).join("; ");
     var wa = "https://wa.me/" + l.whatsapp.replace(/\D/g, "");
@@ -98,15 +98,40 @@
   /* ---------- Frota / catálogo (RF55) ---------- */
   FC.route("frota", function (view, rt) {
     var t = FC.tarifaVigente();
-    var gsel = rt.params.grupo || "";
-    view.innerHTML = '<div class="container page"><div class="page-head"><div><h1 class="t-h2">Frota e preços de referência' + rf("RF55") + "</h1><p>Diárias de referência da tabela vigente (v" + t.versao + "). O total depende das datas, da unidade escolhida, das proteções, acessórios e taxas.</p></div></div>" +
-      FC.db.grupos.map(function (g) {
-        var units = FC.db.veiculos.filter(function (v) { return v.grupo === g.id && v.ativo; });
+    var gsel = rt.params.grupo || "", tsel = rt.params.tipo || "";
+    function chip(href, nome, on) { return '<a class="chip" href="#/frota' + href + '"' + (on ? ' aria-current="true"' : "") + ">" + esc(nome) + "</a>"; }
+    var chips = '<nav class="chips chips--scroll chips--frota" aria-label="Categorias">' + chip("", "Todos", !gsel && !tsel) + chip("?tipo=carro", "Carros", tsel === "carro") + chip("?tipo=moto", "Motos", tsel === "moto") +
+      FC.db.grupos.map(function (g) { return chip("?grupo=" + g.id, g.id === "LUX" ? "Luxo e esportivos" : g.nome, gsel === g.id); }).join("") + "</nav>";
+    var ativos = FC.db.veiculos.filter(function (v) { return v.ativo; });
+    var secoes = FC.db.grupos.filter(function (g) { return gsel ? g.id === gsel : !tsel || g.tipo === tsel; }).map(function (g) {
+      return { id: g.id, nome: g.nome, descricao: g.descricao, aPartir: t.diarias[g.id], units: ativos.filter(function (v) { return v.grupo === g.id; }) };
+    });
+    view.innerHTML = '<div class="container page"><div class="page-head"><div><h1 class="t-h2">Frota e preços de referência' + rf("RF55") + "</h1><p>Diárias de referência da tabela vigente (v" + t.versao + "). O total depende das datas, da unidade escolhida, das proteções, acessórios e taxas.</p></div></div>" + chips +
+      secoes.map(function (g) {
+        var units = g.units;
         var modelos = {}; units.forEach(function (u) { modelos[u.modelo] = u; });
-        return '<section class="box" id="g-' + g.id + '"' + (gsel === g.id ? ' style="box-shadow:0 0 0 2px var(--c-primary)"' : "") + '><div class="row row--between"><div><h2 class="t-h3">' + esc(g.nome) + '</h2><p class="small muted">' + esc(g.descricao) + " · " + units.length + " unidades na frota</p></div><div style=\"text-align:right\"><span class=\"small muted\">A partir de</span><br><strong class=\"t-h3\">" + brl(t.diarias[g.id]) + '</strong><span class="small">/dia</span></div></div>' +
-          '<div class="grid-3" style="margin-top:16px">' + Object.keys(modelos).map(function (m) { var u = modelos[m]; return '<div class="group-card">' + FC.vehImg(u) + "<strong>" + esc(m) + '</strong><div class="veh__meta">' + FC.badgesVeiculo(u) + "</div></div>"; }).join("") + "</div></section>";
+        return '<section class="box" id="g-' + g.id + '"><div class="row row--between"><div><h2 class="t-h3">' + esc(g.nome) + '</h2><p class="small muted">' + esc(g.descricao) + " · " + units.length + " unidades na frota</p></div><div style=\"text-align:right\"><span class=\"small muted\">A partir de</span><br><strong class=\"t-h3\">" + brl(g.aPartir) + '</strong><span class="small">/dia</span></div></div>' +
+          '<div class="grid-3" style="margin-top:16px">' + Object.keys(modelos).map(function (m) { var u = modelos[m]; return '<div class="group-card" data-alugar="' + u.grupo + '" data-modelo="' + esc(m) + '" style="cursor:pointer">' + FC.vehImg(u) + "<strong>" + esc(m) + '</strong><div class="veh__meta">' + FC.badgesVeiculo(u) + '</div><button class="btn btn--primary btn--sm" type="button" style="margin-top:12px;align-self:flex-start">Alugar</button></div>'; }).join("") + "</div></section>";
       }).join("") + "</div>";
-    if (gsel) setTimeout(function () { var el = document.getElementById("g-" + gsel); if (el) el.scrollIntoView({ block: "start" }); }, 50);
+    // clique no modelo leva à busca filtrada; alugar exige conta
+    view.addEventListener("click", function (e) {
+      var card = e.target.closest("[data-alugar]"); if (!card) return;
+      var grupo = card.dataset.alugar, modelo = card.dataset.modelo;
+      function seguir() {
+        FC.busca.tipo = "todos"; FC.filtros.grupo = grupo; FC.filtros.modelo = modelo;
+        // a busca só enxerga a loja e a mesma cidade: se o modelo não está lá, leva a busca até ele
+        var cidade = (FC.lojaById(FC.busca.loja) || {}).cidade;
+        var unid = FC.db.veiculos.filter(function (v) { return v.ativo && v.modelo === modelo; });
+        if (unid.length && !unid.some(function (v) { return (FC.lojaById(v.localAtual) || {}).cidade === cidade; })) {
+          FC.busca.loja = unid[0].localAtual; FC.busca.dev = "";
+          FC.toast(modelo + " disponível em " + FC.lojaById(unid[0].localAtual).nome + ". Loja de retirada alterada.");
+        }
+        FC.save(); FC.go("#/veiculos");
+      }
+      if (FC.clienteAtual()) { seguir(); return; }
+      var b = FC.modal("Entre para alugar o " + modelo, '<p class="small muted" style="margin-bottom:12px">Para alugar é preciso ter cadastro. Entre na sua conta ou crie uma agora.</p><div id="fr-auth"></div>');
+      FC.authWidget($("#fr-auth", b), function () { FC.closeModal(); seguir(); });
+    });
   });
 
   /* ---------- Falls Club (RF33; regras de demonstração) ---------- */

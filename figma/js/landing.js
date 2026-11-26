@@ -68,7 +68,7 @@
   FC.heroVideo = function (b, extra) {
     return '<section class="vhero" aria-labelledby="vhero-t">' +
       '<img class="vhero__poster" src="' + FC.HERO_POSTER + '" alt="" aria-hidden="true">' +
-      '<video class="vhero__video" autoplay muted loop playsinline preload="auto" poster="' + FC.HERO_POSTER + '" aria-hidden="true" tabindex="-1"><source src="' + FC.HERO_VIDEO + '" type="video/mp4"></video>' +
+      '<video class="vhero__video" autoplay muted loop playsinline preload="auto" disablepictureinpicture disableremoteplayback controlslist="nodownload nofullscreen noplaybackrate noremoteplayback" poster="' + FC.HERO_POSTER + '" aria-hidden="true" tabindex="-1"><source src="' + FC.HERO_VIDEO + '" type="video/mp4"></video>' +
       '<div class="vhero__shade" aria-hidden="true"></div>' +
       FC.heroNav() +
       '<div class="vhero__content"><h1 class="vhero__title" id="vhero-t">Vá além do destino.</h1>' +

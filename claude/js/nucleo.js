@@ -135,23 +135,13 @@
     if (!h) return { fechado: true, motivo: "Fechada neste dia da semana" };
     return { fechado: false, abre: h[0], fecha: h[1] };
   };
-  FC.slots = function (loja, dataStr) {
-    var ex = FC.expediente(loja, FC.combina(dataStr, "12:00"));
-    if (ex.fechado) return [];
-    var step = FC.cfg().intervaloHorarioMin;
-    var a = ex.abre.split(":"), f = ex.fecha.split(":");
-    var ini = +a[0] * 60 + +a[1], fim = +f[0] * 60 + +f[1];
-    var out = [];
-    for (var m = ini; m <= fim; m += step) out.push(FC.pad(Math.floor(m / 60)) + ":" + FC.pad(m % 60));
+  // retirada e devolução livres: qualquer dia e hora, sem depender do expediente da loja
+  FC.slots = function () {
+    var step = FC.cfg().intervaloHorarioMin, out = [];
+    for (var m = 0; m < 1440; m += step) out.push(FC.pad(Math.floor(m / 60)) + ":" + FC.pad(m % 60));
     return out;
   };
-  FC.validaHorario = function (loja, dt) {
-    var ex = FC.expediente(loja, dt);
-    if (ex.fechado) return { ok: false, msg: loja.nome + " está fechada em " + FC.dataBR(dt) + " (" + ex.motivo + ")." };
-    var hm = FC.horaBR(dt);
-    if (hm < ex.abre || hm > ex.fecha) return { ok: false, msg: "Fora do expediente de " + loja.nome + " (" + ex.abre + "–" + ex.fecha + ")." };
-    return { ok: true };
-  };
+  FC.validaHorario = function () { return { ok: true }; };
   FC.alternativasHorario = function (loja, dt) {
     var out = [];
     for (var i = 0; i < 7 && out.length < 3; i++) {

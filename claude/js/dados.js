@@ -1,7 +1,7 @@
 /* Falls Car — base de demonstração (RNF36) */
 window.FC = window.FC || {};
 
-FC.SEED_VERSION = 5;
+FC.SEED_VERSION = 6;
 
 FC.buildSeed = function () {
   var now = new Date();
@@ -134,6 +134,8 @@ FC.buildSeed = function () {
   Object.keys(modelos).forEach(function (g) {
     modelos[g].forEach(function (mod) { for (var c = 0; c < COPIAS[g]; c++) unidade(lojaIds[li++ % lojaIds.length], g, mod); });
   });
+  // unidades extras entram no fim para não mudar o código das que já existem
+  unidade("RJBAR", "LUX", modelos.LUX[13]); // segunda Lamborghini Huracán EVO, no Rio
   veiculos.forEach(function (v) { v.proximaRevisaoKm = Math.ceil((v.km + 1) / 10000) * 10000; });
 
   var movimentos = veiculos.map(function (v) {
