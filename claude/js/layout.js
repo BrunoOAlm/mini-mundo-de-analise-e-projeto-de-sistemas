@@ -109,7 +109,7 @@ var US = '<svg viewBox="0 0 22 22" aria-hidden="true"><rect width="22" height="2
       : '<a class="header__admin" href="' + (c ? "#/conta" : "#/consultar") + '">Minhas reservas</a>' +
         (c ? '<a class="btn btn--secondary-on-dark btn--sm" href="#/conta">' + icon("account", 16) + esc(c.nome.split(" ")[0]) + "</a>" : '<a class="btn login-btn btn--sm" href="#/conta">Entrar/Cadastrar</a>');
     return (admin ? "" : topbar()) + '<header class="header"><div class="container"><div class="header__top">' +
-      '<a class="logo" href="#/" aria-label="Falls Car — página inicial"><svg class="logo__mark" viewBox="0 0 1362 375" aria-hidden="true"><use href="#i-logo"/></svg><span class="logo__text">Falls<b class="logo-car">Car</b></span></a>' +
+      '<a class="logo" href="#/" aria-label="Falls Car — página inicial">' + FC.logo("branca") + '</a>' +
       (admin ? "" : '<nav class="primary-nav" aria-label="Seções do site">' + TABS.map(function (t) {
         var is = t[0] === active;
         return '<a class="nav-tab' + (is ? " is-active" : "") + '" href="' + t[0] + '"' + (is ? ' aria-current="page"' : "") + "><span>" + t[1] + "</span></a>";
