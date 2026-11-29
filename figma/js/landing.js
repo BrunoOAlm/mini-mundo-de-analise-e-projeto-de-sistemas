@@ -15,7 +15,7 @@
   (function () {
     var tela = document.createElement("div");
     tela.className = "entrada"; tela.setAttribute("aria-hidden", "true"); // abertura decorativa
-    tela.innerHTML = '<div class="entrada__in"><svg class="entrada__logo" viewBox="0 0 1362 375"><use href="#i-logo"/></svg>' +
+    tela.innerHTML = '<div class="entrada__in">' + FC.logo("branca", "entrada__logo") + '' +
       '<p class="entrada__marca">Falls<b>Car</b></p><p class="entrada__sub">Vá além do destino.</p>' +
       '<i class="entrada__barra"></i><p class="entrada__som">Toque para entrar com som</p></div>';
     document.body.appendChild(tela); document.documentElement.classList.add("com-entrada");
@@ -152,7 +152,7 @@
     var etapas = [["doc", "Documentos conferidos", 0, true], ["money", "Pagamento aprovado", 0, true], ["check", "Check-in online", 50, false, "Fazer check-in", "relampago"], ["edit", "Vistoria por fotos", 30, false, "Enviar fotos"]];
     var inicio = '<section class="fa-tela is-on" data-tela="inicio">' +
       '<header class="fa-top"><button type="button" class="fa-ico" data-toast="Menu da prévia: use as abas lá embaixo." aria-label="Menu">' + icon("list", 20) + "</button>" +
-      '<div class="fa-logo"><b>Falls<span>Car</span></b><small>Locação de Carros e Motos</small></div>' +
+      '<div class="fa-logo">' + FC.logo("branca", "fa-logo__img") + '<small>Locação de Carros e Motos</small></div>' +
       '<button type="button" class="fa-ico fa-bell" data-ir="ofertas" aria-label="Notificações">' + icon("inbox", 20) + "<i></i></button></header>" +
       '<div class="fa-hello"><button type="button" class="fa-avatar" data-perfil aria-label="Ampliar foto de perfil de Jensen Huang"><img src="img/perfil-jensen.jpg" alt="" width="52" height="52"></button><div><b>Olá, Jensen!</b><span>Que bom ter você por aqui.</span></div></div>' +
       '<div class="fa-sheet"><article class="fa-card"><p class="fa-card__t">' + icon("calendar", 16) + "Sua próxima locação</p>" +
