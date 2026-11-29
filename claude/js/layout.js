@@ -109,7 +109,7 @@ var US = '<svg viewBox="0 0 22 22" aria-hidden="true"><rect width="22" height="2
       : '<a class="header__admin" href="' + (c ? "#/conta" : "#/consultar") + '">Minhas reservas</a>' +
         (c ? '<a class="btn btn--secondary-on-dark btn--sm" href="#/conta">' + icon("account", 16) + esc(c.nome.split(" ")[0]) + "</a>" : '<a class="btn login-btn btn--sm" href="#/conta">Entrar/Cadastrar</a>');
     return (admin ? "" : topbar()) + '<header class="header"><div class="container"><div class="header__top">' +
-      '<a class="logo" href="#/" aria-label="Falls Car — página inicial"><svg class="logo__mark" viewBox="0 0 1362 375" aria-hidden="true"><use href="#i-logo"/></svg><span class="logo__text">Falls<b class="logo-car">Car</b></span></a>' +
+      '<a class="logo" href="#/" aria-label="Falls Car — página inicial">' + FC.logo("branca") + '</a>' +
       (admin ? "" : '<nav class="primary-nav" aria-label="Seções do site">' + TABS.map(function (t) {
         var is = t[0] === active;
         return '<a class="nav-tab' + (is ? " is-active" : "") + '" href="' + t[0] + '"' + (is ? ' aria-current="page"' : "") + "><span>" + t[1] + "</span></a>";
@@ -262,6 +262,8 @@ var US = '<svg viewBox="0 0 22 22" aria-hidden="true"><rect width="22" height="2
     return src ? '<img class="' + (cls || "veh__img") + '" src="' + src + '" alt="' + esc(v.modelo) + '" loading="lazy">'
       : '<div class="veh__ph" role="img" aria-label="' + esc(v.modelo) + '">' + icon(v.tipo === "moto" ? "moto" : "car", 56) + "</div>";
   };
+  // Logo Falls Car (imagem): cor "branca" para fundos escuros e "preta" para fundos claros
+  FC.logo = function (cor, cls) { return '<img class="logo-img' + (cls ? " " + cls : "") + '" src="' + (FC.PAGINA === "inicio" ? "../claude/" : "") + 'assets/img/logo-fallscar-' + cor + '.png" alt="" width="474" height="180" decoding="async">'; };
   FC.fotoSrc = function (f) { return (FC.PAGINA === "inicio" ? "../claude/" : "") + "assets/carros/" + f + ".jpg"; };
   FC.badgesVeiculo = function (v) {
     var b = [];
