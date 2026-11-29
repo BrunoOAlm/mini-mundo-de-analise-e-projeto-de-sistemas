@@ -12,7 +12,7 @@ npm run base:local
 npm run dev
 ```
 
-Abra `http://localhost:8788/`. `base:local` aplica as migrações e **restaura a base de demonstração**, apagando reservas, contas e pedidos criados anteriormente no D1 local. Execute esse comando apenas na primeira preparação ou quando quiser recomeçar a demonstração. `npm run dev` gera `.dist` e inicia o Worker sem restaurar o banco; reiniciar o servidor preserva os dados locais. A pasta `.dist` e o banco `.wrangler` não são versionados.
+Abra `http://localhost:8788/`. Se essa porta estiver ocupada, use `npm run dev:8790` e abra `http://localhost:8790/`. `base:local` aplica as migrações e **restaura a base de demonstração**, apagando reservas, contas e pedidos criados anteriormente no D1 local. Execute esse comando apenas na primeira preparação ou quando quiser recomeçar a demonstração. `npm run dev` e `npm run dev:8790` geram `.dist`, aplicam somente migrações pendentes e iniciam o Worker sem restaurar o banco; reiniciar o servidor preserva os dados locais. A pasta `.dist` e o banco `.wrangler` não são versionados.
 
 Para rodar a suíte automatizada: `npm test`. Para gerar somente os arquivos do site: `npm run pacote`.
 

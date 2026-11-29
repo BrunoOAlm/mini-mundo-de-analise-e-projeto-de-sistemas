@@ -364,8 +364,8 @@
 
   FC.criarReservaPendente = function (sel, clienteId, canal, autor) {
     FC.limparBloqueios();
-    if (sel.motorista) return { erro: "O serviço de chofer foi excluído do projeto." };
     var v = FC.veiculoById(sel.veiculoId);
+    if (sel.motorista && !FC.motoristasElegiveis(v, sel.lojaRetirada, sel.inicio, sel.fim).some(function (m) { return m.id === sel.motorista; })) return { erro: "O motorista escolhido não está disponível para este veículo e período." };
     if (FC.conflitos(v.id, sel.inicio, sel.fim).length) return { erro: "Esta unidade acabou de ficar indisponível para o período. Escolha outra unidade." };
     var errosExtras = FC.validarExtras(sel, true);
     if (errosExtras.length) return { erro: errosExtras.join(" ") };
@@ -614,12 +614,13 @@
   };
   FC.esquecerClienteServidor = function () {
     var id = FC.db.sessao.clienteId, c = id && FC.clienteById(id);
+    var haviaSessaoServidor = !!(c && c.servidor);
     if (c && c.servidor) {
       FC.db.reservas = FC.db.reservas.filter(function (r) { return !(r.servidor && r.clienteId === id); });
       if (c.preexistente) { delete c.servidor; delete c.preexistente; }
       else FC.db.clientes = FC.db.clientes.filter(function (x) { return x.id !== id; });
     }
-    FC.db.sessao.clienteId = null; FC.db.rascunho = null; FC.save();
+    FC.db.sessao.clienteId = null; if (haviaSessaoServidor) FC.db.rascunho = null; FC.save();
   };
   // ao abrir qualquer página: quem tem sessão no servidor continua logado (o refresh não desloga)
   FC.sessaoCliente = function () {

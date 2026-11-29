@@ -21,6 +21,11 @@ export async function cotarAlteracao(ctx, cliente, codigo, p) {
   const conflito = await ctx.db.prepare("SELECT 1 FROM ocupacao WHERE recurso=? AND ref<>? AND inicio<? AND fim>? AND (expira_em IS NULL OR expira_em>?)")
     .bind("V:"+r.veiculoId,r.codigo,sel.fim,sel.inicio,ctx.agora().toISOString()).first();
   if (conflito) return falha("Veículo indisponível para o novo período.",409);
+  if (r.motorista) {
+    const motoristaOcupado = await ctx.db.prepare("SELECT 1 FROM ocupacao WHERE recurso=? AND ref<>? AND inicio<? AND fim>? AND (expira_em IS NULL OR expira_em>?)")
+      .bind("M:"+r.motorista,r.codigo,sel.fim,sel.inicio,ctx.agora().toISOString()).first();
+    if (motoristaOcupado) return falha("Motorista indisponível para o novo período.",409);
+  }
   const preco = ctx.FC.calcularPreco(sel,{clienteId:cliente.id});
   const diferenca = centavos(preco.total-r.preco.total);
   const semanasNovas = (preco.semanal?.semanas || 0) - (r.preco.semanal?.semanas || 0);

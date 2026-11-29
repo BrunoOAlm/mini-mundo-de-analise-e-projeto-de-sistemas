@@ -336,7 +336,8 @@
     var h = '<section class="box"><h3>Quem vai dirigir?' + rf("RF21", "RF77", "RN06") + "</h3>" +
       '<div class="radio-cards" role="radiogroup">' +
       '<label class="radio-card"><input type="radio" name="c-modo" value="eu"' + (modo === "eu" ? " checked" : "") + "><strong>Eu vou dirigir</strong><span class=\"small muted\">Conferimos sua habilitação.</span></label>" +
-      '<label class="radio-card"><input type="radio" name="c-modo" value="outro"' + (modo === "outro" ? " checked" : "") + "><strong>Outra pessoa vai dirigir</strong><span class=\"small muted\">Informe a habilitação do condutor principal.</span></label></div>" +
+      '<label class="radio-card"><input type="radio" name="c-modo" value="outro"' + (modo === "outro" ? " checked" : "") + "><strong>Outra pessoa vai dirigir</strong><span class=\"small muted\">Informe a habilitação do condutor principal.</span></label>" +
+      (!sel.plano ? '<label class="radio-card"><input type="radio" name="c-modo" value="motorista"' + (modo === "motorista" ? " checked" : "") + (mots.length ? "" : " disabled") + '><strong>Contratar motorista Falls Car</strong><span class="small muted">' + (mots.length ? "Custo adicional mostrado no resumo." : "Nenhum motorista disponível para este veículo e período.") + "</span></label>" : "") + "</div>" +
       '<div id="c-detalhe" style="margin-top:20px"></div></section>' +
       '<section class="box"><h3>Condutores adicionais' + rf("RF63") + "</h3><p class=\"small muted\">Cada condutor adicional tem a habilitação validada separadamente. Limite atual: " + FC.cfg().maxCondutoresAdicionais + " (parâmetro de demonstração — DP04).</p>" +
       '<ul class="stack" style="list-style:none;margin-top:12px" id="c-adic">' + (sel.condutores || []).map(function (c, i) {
@@ -646,7 +647,7 @@
     // reserva do site: pagamento na API (idempotente por idEvento); assistida na área da empresa: simulador local
     var tentativa = null;
     function processar(metodo, nParc, resultado) {
-      if (!r.servidor) return Promise.resolve(FC.processarPagamento(r.codigo, metodo, nParc, resultado));
+      if (!r.servidor) return Promise.resolve(ctx === "site" ? { erro: "Esta reserva foi criada na versão local antiga. Inicie uma nova reserva para que o pagamento seja registrado no servidor." } : FC.processarPagamento(r.codigo, metodo, nParc, resultado));
       // mesma tentativa reenviada (ex.: rede caiu) usa o mesmo idEvento: o servidor não cobra de novo
       var idEvento = tentativa && tentativa.resultado === resultado ? tentativa.id : FC.uid("PG");
       tentativa = { id: idEvento, resultado: resultado };

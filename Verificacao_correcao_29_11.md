@@ -6,7 +6,7 @@ Esta versão combina a interface da `main` original (`d1e569826a161a5c01b70dac1e
 
 As RN01–RN08 foram conferidas antes das mudanças. Fonte: [Documentação Falls Car](https://docs.google.com/document/d/1wHLhhkoZ2NcWfFPoNp6nM3j4UZhHNJzH7pnszfGDqw4/edit?tab=t.8l597tt1xog4), consultada em 29/11/2026, revisão `AHj4eMThf5XKnek_utO3D9_VoopCqheCq9lm3CIogQIZl-CetQZvxoDh5bBdd5HQ8DFY9o0YOj7zRnqqjDlKGDWHfYFVu8ypaoduFBEQviY`; critérios e achados no relatório `../auditoria_completa_originais_29_11/Relatorio_auditoria.md` e matriz de 132 IDs em `../auditoria_completa_originais_29_11/Matriz_requisitos.csv`. Esta verificação reexamina os achados A01–A20 e os fluxos afetados. Não equivale a executar os 132 requisitos individualmente em navegadores e dispositivos físicos.
 
-O documento online ainda lista motorista contratado em RF04/RF73/RF77, mas Cadu retirou esse serviço do projeto. O código da API rejeita esse pedido; não houve mudança silenciosa no documento. O plano para **motorista de aplicativo** (RF95) é outro produto e foi mantido. Limite de condutores segue pendente. Multa de cancelamento, caução e proteção continuam **políticas de demonstração**, pois faltam condições finais aprovadas. CNH oficial não é necessária no escopo da disciplina de UX; a categoria é declarada e validada apenas pelas regras simuladas do protótipo.
+Cadu confirmou em 29/11/2026 que o **motorista contratado permanece** no projeto, conforme RF04/RF73/RF77 do documento online. O plano para **motorista de aplicativo** (RF95) é outro produto e foi mantido. Limite de condutores segue pendente. Multa de cancelamento, caução, proteção e diária do motorista continuam **políticas de demonstração**, pois faltam condições finais aprovadas. CNH oficial não é necessária no escopo da disciplina de UX; a categoria é declarada e validada apenas pelas regras simuladas do protótipo.
 
 ## Resultado por achado
 
@@ -32,12 +32,12 @@ O documento online ainda lista motorista contratado em RF04/RF73/RF77, mas Cadu 
 | A16 — RNE/CRNM | RF20, RNF14 | Atendido | Tipo preservado no formulário e aceito pela API; teste de leitura do perfil. |
 | A17 — Range de vídeo | RNF07, RNF08 | Atendido no caminho testado | Pedido de 1 KiB não materializa os 8 MiB; sufixo e 416 preservados. |
 | A18 — carga e gravação | RNF16, RNF17 | Parcial | ADM carregado sob demanda, pacote de distribuição minificado, consultas de reservas administrativas em lote; `FC.save` local ainda serializa a base e não há medição de RAM/LCP/INP de produção. |
-| A19 — escopo do chofer | RF04, RF73, RF77, RN06 | Parcial | Oferta removida da experiência e API recusa o campo; documento online ainda contradiz a decisão de Cadu e aguarda alinhamento pelo grupo. |
+| A19 — motorista contratado | RF04, RF73, RF77, RN02, RN03, RN06 | Atendido no fluxo testado | Oferta restaurada, tarifa discriminada, habilitação e agenda conferidas, reserva com motorista paga e persistida no D1. Valor de R$ 280/dia ainda é referência PM01. |
 | A20 — acabamento | RNF08 | Atendido no ponto observado | Favicon presente e comprovante identificado como simulação; não houve nova auditoria visual integral. |
 
 ## Verificações executadas
 
-- `npm test`: **101 testes passaram, zero falhas**. Inclui regras de reserva, pagamento, disputa de recursos, sessão, perfis, pós-venda, plano semanal, mensagens simuladas, privacidade e restauração da base.
+- `npm test`: **103 testes passaram, zero falhas** na rechecagem final. Inclui regras de reserva, pagamento, disputa de recursos, sessão, perfis, pós-venda, plano semanal, mensagens simuladas, privacidade, restauração da base e rascunho do visitante.
 - `npm run pacote`: concluído, **142 arquivos** na distribuição local `.dist`.
 - `node --check`: **41 arquivos** JS/MJS/CJS válidos.
 - `git diff --check`: sem erro de whitespace; avisos de conversão LF/CRLF não afetam a execução.
@@ -53,3 +53,19 @@ O documento online ainda lista motorista contratado em RF04/RF73/RF77, mas Cadu 
 5. `npm run dev` agora preserva o D1 local entre reinícios. `npm run base:local` é a restauração explícita e apaga os dados de demonstração existentes naquele D1 local. Consulte o `README.md` antes de rodar.
 
 As mudanças permanecem locais e não foram incorporadas à `main` do GitHub. A revisão aqui é evidência para selecionar o que será levado à branch compartilhada e depois à `main`.
+
+## Rechecagem no navegador e no D1 local, 29/11/2026
+
+O endereço `127.0.0.1:8788` servia outro checkout (`fallscar_local`), sem `integracao.js` e sem os controles atuais do vídeo. A inspeção inicial nessa porta não é evidência da branch `fallscar_correcao`. O pacote atual foi reconstruído e testado em `http://127.0.0.1:8790/`.
+
+| Requisito / regra | Evidência observada em 8790 | Resultado |
+|---|---|---|
+| RF04, RF73, RF77, RN02, RN03, RN06 | A etapa de condutores oferece Marcos Lima; R$ 280 por diária compõe R$ 1.479 com pacote de proteção e cadeirinha. API cria reserva e bloqueia `V:V009` e `M:D1`; teste de disputa com outro veículo retorna 409. | Atendido no fluxo testado; preço é PM01. |
+| RF05, RF25, RF45, RF53, RF68, RF85, RNF21, RNF25 | `FC-Z7VVKT` foi pago por Pix simulado, confirmou, permaneceu na conta após refresh e consta no D1 com `estado=confirmada`, `pagamento=aprovado`, `motorista_id=D1`. Três mensagens simuladas aparecem na conta após migrações 0003 e 0004. | Atendido no fluxo testado. |
+| RF24, RF29 | O detalhe da reserva `FC-Z7VVKT` abre o formulário de alteração com preço calculado no servidor e aceite explícito. Nenhuma alteração foi enviada nesse teste; os testes automatizados de alteração e prorrogação passaram. | Parcial no navegador. |
+| RNF07, RNF08 | Página inicial atual mostra controles de som e pausa; o vídeo inicia mudo, ativa o áudio ao clique e volta a silenciar. O menu móvel inclui `Entrar`/`Minha conta`; em 320 CSS px não houve rolagem horizontal. | Atendido nos pontos observados; aparelho físico e leitor de tela não testados. |
+| RF91 | Rascunho de visitante deixa de ser apagado ao receber 401 de `/api/eu` sem sessão anterior; teste confirma preservação e limpeza no logout real. | Atendido no teste automatizado; refresh de visitante não foi repetido no navegador. |
+
+**Causas corrigidas:** a semente do Worker era criada antes da primeira requisição, quando o relógio do ambiente podia estar em 1970; isso deixava a CNH do motorista com validade em 1972 e a API o recusava. Agora o catálogo é iniciado na primeira requisição. O D1 local tinha apenas migrações 0001/0002; a 0003 criou a caixa de mensagens e a 0004 recompôs as mensagens das reservas já pagas. `npm run dev` passou a aplicar migrações pendentes sem restaurar os dados.
+
+**Limite desta rechecagem:** 103 testes automatizados passaram. Navegador cobriu a jornada de locação com motorista, extras, Pix simulado, refresh, conta, mensagens e abertura do pós-venda. O login do ADM e cada uma das 132 entradas da matriz não foram reexecutados manualmente nesta passagem; testes anteriores e de API cobrem parte deles. Nada foi enviado ao repositório remoto nem ao documento online.

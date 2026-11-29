@@ -93,7 +93,6 @@ export function validar(ctx, cliente, s, existente = false) {
     if (fim <= ini) campos.fim = "A devolução precisa ser depois da retirada.";
   }
   if (!s.aceite || !s.aceite.versao) campos.aceite = "É preciso aceitar os termos, o preço e a política de cancelamento.";
-  if (s.motorista) campos.motorista = "O serviço de chofer não faz parte deste projeto.";
   const extras = FC.validarExtras(s, false);
   if (extras.length) campos.extras = extras.join(" ");
   if (s.aceite && s.aceite.versao !== FC.db.termosVersao) campos.aceite = "A versão dos termos mudou. Revise e aceite novamente.";
@@ -102,6 +101,7 @@ export function validar(ctx, cliente, s, existente = false) {
     if (!plano || !v || !plano.grupos.includes(v.grupo)) campos.plano = "Plano incompatível com o veículo.";
     if (fim - ini < 7 * 86400000) campos.plano = "O plano exige pelo menos sete dias.";
     if (!s.ear) campos.ear = "Informe a autorização EAR para o plano de motorista de aplicativo (simulado).";
+    if (s.motorista) campos.motorista = "O plano para motoristas de aplicativo exige que o próprio cliente dirija.";
   }
   if (Object.keys(campos).length) return campos;
   if (lr.id !== ld.id && !FC.cfg().devolucaoOutraLoja.habilitada) campos.lojaDevolucao = "Devolução em outra loja ainda não está liberada.";
@@ -109,7 +109,7 @@ export function validar(ctx, cliente, s, existente = false) {
   const hd = FC.validaHorario(ld, fim); if (!hd.ok) campos.fim = hd.msg;
   if (s.motorista) {
     const m = FC.motoristaById(s.motorista);
-    if (!m || !m.ativo || m.lojas.indexOf(lr.id) < 0 || !FC.categoriaCompativel(m.categoria, v)) campos.motorista = "Motorista indisponível para esta loja ou veículo.";
+    if (!m || !m.ativo || !Array.isArray(m.lojas) || m.lojas.indexOf(lr.id) < 0 || !FC.categoriaCompativel(m.categoria, v) || !m.validade || new Date(m.validade) <= fim) campos.motorista = "Motorista indisponível para esta loja, veículo ou período.";
   } else {
     const cp = s.condutorPrincipal || {};
     // o próprio cliente com CNH no perfil: vale a do perfil, não a que o navegador mandou

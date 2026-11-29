@@ -701,7 +701,7 @@
   }
 
   function tabMensagens(body, c) {
-    var msgs = FC.db.saida.filter(function (m) { return m.para === c.email || m.para === c.telefone; });
+    var msgs = FC.db.saida.filter(function (m) { return c.servidor ? m.servidor && m.clienteId === c.id : m.para === c.email || m.para === c.telefone; });
     body.innerHTML = '<p class="small muted" style="margin-bottom:12px">Mensagens enviadas a você pelos canais habilitados. Neste protótipo os envios são simulados; uma falha de envio não desfaz a reserva nem duplica a confirmação.' + rf("RF25", "RF68", "RF85") + "</p>" +
       (msgs.length ? '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Data</th><th>Canal</th><th>Assunto</th><th>Situação</th></tr></thead><tbody>' + msgs.map(function (m) { return "<tr><td>" + FC.dtBR(m.agendadoPara || m.data) + "</td><td>" + esc(m.canal) + "</td><td><strong>" + esc(m.assunto) + '</strong><br><span class="small muted">' + esc(m.corpo) + "</span></td><td>" + esc(m.status) + "</td></tr>"; }).join("") + "</tbody></table></div>" : '<div class="box empty">Nenhuma mensagem.</div>');
   }

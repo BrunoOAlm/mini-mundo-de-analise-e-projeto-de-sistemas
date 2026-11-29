@@ -66,12 +66,15 @@ test("bloqueio vencido não impede outra reserva", async () => {
   assert.ok((await criarReserva(ctx, b, sel())).reserva);
 });
 
-test("chofer excluído do escopo é recusado sem bloquear veículo", async () => {
+test("motorista contratado entra no preço e fica indisponível em reserva sobreposta", async () => {
   const ctx = novo(); const a = await cliente(ctx); const b = await cliente(ctx);
   const outro = FC.db.veiculos.find((v) => v.ativo && v.tipo === "carro" && v.lojaResponsavel === "SPPAU" && !v.cnh && v.id !== carro.id);
-  assert.equal((await criarReserva(ctx, a, sel({ motorista: "D1" }))).status, 400);
+  const primeira = await criarReserva(ctx, a, sel({ motorista: "D1" }));
+  assert.equal(primeira.reserva.motorista, "D1");
+  assert.ok(primeira.reserva.preco.itens.some((i) => i.tipo === "motorista"));
+  assert.equal((await ctx.db.prepare("SELECT COUNT(*) AS n FROM ocupacao WHERE recurso = ?").bind("M:D1").first()).n, 1);
   const r = await criarReserva(ctx, b, sel({ veiculoId: outro.id, motorista: "D1" }));
-  assert.equal(r.status, 400);
+  assert.equal(r.status, 409);
   const sobrou = await ctx.db.prepare("SELECT COUNT(*) AS n FROM ocupacao WHERE recurso = ?").bind("V:" + outro.id).first();
   assert.equal(sobrou.n, 0);
 });

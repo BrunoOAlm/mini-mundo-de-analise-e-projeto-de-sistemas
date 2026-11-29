@@ -11,7 +11,7 @@
   // a página inicial sempre abre no topo: o hero (e o som do vídeo) é a primeira coisa que se vê
   if ("scrollRestoration" in history) history.scrollRestoration = "manual";
 
-  /* ---------- Abertura: a marca aparece e a tela sai sozinha; um clique/tecla nela entra na hora já com som ---------- */
+  /* ---------- Abertura: a marca aparece e a tela sai sozinha ou por interação ---------- */
   (function () {
     var tela = document.createElement("div");
     tela.className = "entrada"; tela.setAttribute("aria-hidden", "true"); // abertura decorativa
@@ -26,7 +26,6 @@
       document.documentElement.classList.remove("com-entrada"); tela.classList.add("is-saindo");
       setTimeout(function () { tela.parentNode && tela.parentNode.removeChild(tela); }, 700);
     }
-    // o mesmo pointerdown/keydown já libera o som do hero (bindHeroVideo, em captura)
     ["pointerdown", "keydown"].forEach(function (t) { document.addEventListener(t, sair); });
     timer = setTimeout(sair, matchMedia("(prefers-reduced-motion: reduce)").matches ? 1200 : 2600);
   })();
