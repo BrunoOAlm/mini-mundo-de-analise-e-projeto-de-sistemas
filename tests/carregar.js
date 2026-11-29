@@ -24,6 +24,7 @@ function carregar(arquivos, agora, inicial) {
     ctx.Date = D;
   }
   vm.createContext(ctx);
+  if (arquivos.includes("nucleo.js") && !arquivos.includes("regras-reserva.js")) arquivos = [...arquivos, "regras-reserva.js"];
   for (const f of arquivos) {
     const src = fs.readFileSync(path.join(__dirname, "..", "claude", "js", f), "utf8");
     vm.runInContext(src, ctx, { filename: f });

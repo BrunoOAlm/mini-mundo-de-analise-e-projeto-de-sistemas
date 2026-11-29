@@ -2,11 +2,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { abrirBanco } from "./db-sqlite.mjs";
 
-test("esquema cria as 8 tabelas", async () => {
+test("migrações preservam tabelas originais e acrescentam integração", async () => {
   const db = abrirBanco();
   const { results } = await db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name").all();
   const nomes = results.map((r) => r.name).filter((n) => !n.startsWith("sqlite_"));
-  assert.deepEqual(nomes, ["clientes", "cupons_uso", "eventos", "ocupacao", "pagamentos", "reservas", "sessoes", "tentativas"]);
+  assert.deepEqual(nomes, ["clientes", "comandos_reserva", "consumos_recuperacao", "cupons_uso", "estoque_acessorios", "eventos", "mensagens", "ocupacao", "ocupacao_acessorios", "pagamentos", "pedidos_privacidade", "recuperacoes", "reembolsos", "reservas", "sessoes", "sessoes_empresa", "tentativas"]);
 });
 
 test("e-mail de cliente é único", async () => {

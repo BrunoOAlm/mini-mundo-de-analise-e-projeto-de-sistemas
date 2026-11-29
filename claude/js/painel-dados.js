@@ -17,6 +17,10 @@
     var noEscopo = opts.noEscopo, situacaoDe = opts.situacaoDe, t = new Date(agora).getTime();
     var lojas = indice(db.lojas, "id"), clientes = indice(db.clientes, "id"), grupos = indice(db.grupos, "id");
     var reservas = (db.reservas || []).filter(function (r) { return noEscopo(r.lojaRetirada) || noEscopo(r.lojaDevolucao); });
+    var emUso={},ultimaDevolucao={},oficinas={},transferenciasAtivas={};
+    reservas.forEach(function(r){if(r.estado==="em_andamento"&&!emUso[r.veiculoId])emUso[r.veiculoId]=r;if(r.estado==="encerrada")ultimaDevolucao[r.veiculoId]=Math.max(ultimaDevolucao[r.veiculoId]||0,new Date(r.fim).getTime());});
+    (db.manutencoes||[]).forEach(function(m){if(m.status!=="concluida"&&!oficinas[m.veiculoId])oficinas[m.veiculoId]=m;});
+    (db.transferencias||[]).forEach(function(t){if(t.status!=="concluida"&&!transferenciasAtivas[t.veiculoId])transferenciasAtivas[t.veiculoId]=t;});
     var nomeLoja = function (id) { return lojas[id] ? lojas[id].nome : id || ""; };
 
     /* ---------- Frota ---------- */
@@ -29,19 +33,18 @@
       var sit = SITUACAO[bruto] || (v.aguardandoVistoria ? "vistoria" : "patio");
       var onde = nomeLoja(v.localAtual), quando = "";
       if (sit === "alugado") {
-        var r = reservas.filter(function (x) { return x.veiculoId === v.id && x.estado === "em_andamento"; })[0];
+        var r = emUso[v.id];
         if (r) { onde = clientes[r.clienteId] ? clientes[r.clienteId].nome : "Cliente"; quando = "devolve " + dataHora(r.fim); }
       } else if (sit === "oficina") {
-        var m = (db.manutencoes || []).filter(function (x) { return x.veiculoId === v.id && x.status !== "concluida"; })[0];
+        var m = oficinas[v.id];
         if (m) { onde = m.motivo; quando = "volta " + dataHora(m.fim); }
       } else if (sit === "transferencia") {
-        var tr = (db.transferencias || []).filter(function (x) { return x.veiculoId === v.id && x.status !== "concluida"; })[0];
+        var tr = transferenciasAtivas[v.id];
         if (tr) { onde = nomeLoja(tr.origem) + " → " + nomeLoja(tr.destino); quando = "chega " + dataHora(tr.chegadaPrevista); }
       } else if (sit === "vistoria") {
         quando = "aguardando vistoria";
       } else {
-        var ultima = reservas.filter(function (x) { return x.veiculoId === v.id && x.estado === "encerrada"; })
-          .reduce(function (mx, x) { return Math.max(mx, new Date(x.fim).getTime()); }, 0);
+        var ultima = ultimaDevolucao[v.id] || 0;
         if (t - ultima > 2 * DIA) { frota.parados48h.push(v); quando = ultima ? "parado há " + Math.floor((t - ultima) / DIA) + " dias" : "sem locação recente"; }
         else quando = "disponível";
       }

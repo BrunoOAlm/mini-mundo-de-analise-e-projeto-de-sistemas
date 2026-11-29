@@ -5,7 +5,7 @@
   FC.adminPages = {};
 
   var MENU = [
-    ["Operação", [["painel", "Painel", "chart", "painel"], ["reservas", "Reservas e locações", "list", "reservas:ver"], ["assistida", "Nova reserva assistida", "phone", "assistida"], ["frota", "Frota", "car", "frota:ver"], ["agenda", "Agenda de disponibilidade", "calendar", "frota:ver"], ["transferencias", "Transferências", "truck", "transferencias"], ["manutencao", "Manutenção", "wrench", "manutencao"], ["motoristas", "Motoristas", "driver", "motoristas:ver"]]],
+    ["Operação", [["painel", "Painel", "chart", "painel"], ["reservas", "Reservas e locações", "list", "reservas:ver"], ["assistida", "Nova reserva assistida", "phone", "assistida"], ["frota", "Frota", "car", "frota:ver"], ["agenda", "Agenda de disponibilidade", "calendar", "frota:ver"], ["transferencias", "Transferências", "truck", "transferencias"], ["manutencao", "Manutenção", "wrench", "manutencao"]]],
     ["Clientes", [["clientes", "Clientes e documentos", "users", "clientes"], ["atendimento", "Atendimento", "chat", "atendimento"], ["lgpd", "Pedidos de privacidade", "lock", "clientes"], ["saida", "Caixa de saída", "inbox", "saida"]]],
     ["Gestão", [["relatorios", "Relatórios", "chart", "relatorios"], ["lojas", "Lojas", "store", "lojas:ver"], ["tarifas", "Tarifas e políticas", "money", "tarifas"], ["usuarios", "Usuários internos", "account", "usuarios"], ["auditoria", "Auditoria", "doc", "auditoria"], ["requisitos", "Mapa de requisitos", "check", "requisitos"]]]
   ];
@@ -18,7 +18,7 @@
     MENU.forEach(function (g) { g[1].forEach(function (i) { if (i[0] === page) item = i; }); });
     if (page === "reserva") item = ["reservas", "", "", "reservas:ver"];
     var permitido = item && FC.pode(item[3]);
-    view.innerHTML = '<div class="admin"><nav class="admin__side" aria-label="Menu administrativo"><div class="admin__user">' + icon("account", 14) + " <strong>" + esc(u.nome) + "</strong><br>" + FC.PERFIS[u.perfil] + "<br><span style=\"opacity:.75\">Lojas: " + (u.lojas[0] === "*" ? "todas" : u.lojas.join(", ")) + "</span>" + rf("RF70") + "</div>" +
+    view.innerHTML = '<div class="admin"><button class="admin__toggle" id="admin-menu-toggle" type="button" aria-controls="admin-side" aria-expanded="false">' + icon("list", 18) + ' Menu administrativo</button><nav class="admin__side" id="admin-side" aria-label="Menu administrativo"><div class="admin__user">' + icon("account", 14) + " <strong>" + esc(u.nome) + "</strong><br>" + FC.PERFIS[u.perfil] + "<br><span style=\"opacity:.75\">Lojas: " + (u.lojas[0] === "*" ? "todas" : u.lojas.join(", ")) + "</span>" + rf("RF70") + "</div>" +
       MENU.map(function (g) {
         return "<h2>" + g[0] + "</h2>" + g[1].map(function (i) {
           var ok = FC.pode(i[3]);
@@ -26,6 +26,8 @@
         }).join("");
       }).join("") + '<div class="admin__demo"><label class="switch"><input type="checkbox" id="toggle-rf"' + (document.body.classList.contains("show-rf") ? " checked" : "") + '> Mostrar requisitos (RF/RNF)</label><button type="button" class="btn btn--link" id="reset-db">Restaurar base de demonstração</button></div></nav><div class="admin__main" id="admin-main"></div></div>';
     var main = $("#admin-main", view);
+    var abrirMenu=$("#admin-menu-toggle",view),menu=$("#admin-side",view);
+    abrirMenu.addEventListener("click",function(){var aberto=menu.classList.toggle("is-open");abrirMenu.setAttribute("aria-expanded",String(aberto));});
     if (!permitido) {
       FC.audit("Acesso negado", "admin/" + page, "perfil " + u.perfil, "negado");
       FC.save();
@@ -88,7 +90,7 @@
   function dtResumo(body, r, c, v) {
     body.innerHTML = '<div class="grid-2"><div class="stack">' + FC.resumoReservaBox(r) +
       '<div class="box"><h3>Condutores' + rf("RF63", "RF77") + "</h3><p class=\"small\">" + (r.motorista ? "Motorista contratado: <strong>" + esc(FC.motoristaById(r.motorista).nome) + "</strong> (CNH " + FC.motoristaById(r.motorista).categoria + ")<br>" : "") +
-      (r.condutorPrincipal ? "Condutor principal: " + esc(r.condutorPrincipal.nome || c.nome) + " · CNH " + esc(r.condutorPrincipal.categoria) + "<br>" : (!r.motorista && c && c.cnh ? "Condutor principal: " + esc(c.nome) + " · CNH " + esc(c.cnh.categoria) + " (" + esc(c.cnh.status) + ")<br>" : "")) +
+      (r.condutorPrincipal ? "Condutor principal: " + esc(r.condutorPrincipal.nome || c.nome) + " · CNH " + esc((r.condutorPrincipal.cnh || r.condutorPrincipal).categoria || "pendente") + "<br>" : (!r.motorista && c && c.cnh ? "Condutor principal: " + esc(c.nome) + " · CNH " + esc(c.cnh.categoria) + " (" + esc(c.cnh.status) + ")<br>" : "")) +
       (r.condutores || []).map(function (x) { return "Adicional: " + esc(x.nome) + " · CNH " + esc(x.categoria); }).join("<br>") + "</p>" +
       (r.voo ? '<p class="small">Voo: ' + esc(r.voo.cia + " " + r.voo.numero) + rf("RF48") + "</p>" : "") +
       (r.aceite ? '<p class="small muted">Aceite dos termos ' + esc(r.aceite.versao) + " em " + FC.dtBR(r.aceite.data) + " por " + esc(r.aceite.autor) + rf("RF49") + "</p>" : "") +
@@ -270,7 +272,7 @@
       sel.transferencia = t.necessaria ? { necessaria: true, origem: orig.id, km: t.km, chegadaPrevista: t.chegadaPrevista.toISOString() } : null;
       var preco = FC.calcularPreco(sel, { clienteId: s.clienteId });
       $("#as-rest", main).innerHTML = '<section class="box"><h3>3. Condutor' + rf("RF21", "RF04") + "</h3>" + (c ? (av.ok ? '<div class="note note--ok">' + esc(c.nome) + " está habilitado(a) para este veículo.</div>" : '<div class="note note--bad">' + av.motivos.map(esc).join("<br>") + "</div>") : '<p class="small muted">Selecione o cliente.</p>') +
-        '<label class="chk" style="margin-top:12px"><input type="checkbox" id="as-mot"' + (s.motorista ? " checked" : "") + (mots.length ? "" : " disabled") + "> Contratar motorista (" + mots.length + " elegível(is))</label>" + (s.motorista || (mots.length && $("#as-mot") && $("#as-mot").checked) ? '<select class="sel" id="as-mot-sel" style="margin-top:8px">' + mots.map(function (m) { return '<option value="' + m.id + '"' + (s.motorista === m.id ? " selected" : "") + ">" + esc(m.nome) + " (CNH " + m.categoria + ")</option>"; }).join("") + "</select>" : "") + "</section>" +
+        "</section>" +
         '<section class="box"><h3>4. Proteções (só se o cliente pedir)' + rf("RF41", "RNF20") + "</h3>" + FC.db.protecoes.map(function (p) { return '<label class="chk"><input type="checkbox" class="as-p" value="' + p.id + '"' + (s.protecoes.indexOf(p.id) >= 0 ? " checked" : "") + "> " + esc(p.nome) + " — " + brl(p.diaria) + "/dia</label>"; }).join("") + "</section>" +
         '<section class="box"><h3>5. Revisão e aceite' + rf("RF43", "RF49") + "</h3>" + FC.priceBox(preco) + '<p class="small" style="margin-top:12px"><strong>Instruções da loja:</strong> ' + esc(FC.lojaById(s.loja).instrucoes) + "</p>" +
         '<label class="chk" style="margin-top:12px"><input type="checkbox" id="as-ac"> Li ao cliente os termos (' + esc(FC.db.termosVersao) + "), o preço total e a política de cancelamento, e ele aceitou expressamente.</label>" +
@@ -283,7 +285,7 @@
         var erros = [];
         if (!c) erros.push("Selecione o cliente.");
         else if (c.bloqueado) erros.push("Cadastro do cliente em revisão (" + c.bloqueado.motivo + ").");
-        if (!s.motorista && !av.ok) erros.push("Condutor não elegível. Contrate um motorista ou escolha outro veículo.");
+        if (!s.motorista && !av.ok) erros.push("Condutor não elegível. Informe outro condutor habilitado ou escolha outro veículo.");
         if (!$("#as-ac", main).checked) erros.push("Registre o aceite expresso do cliente.");
         if (erros.length) { $("#as-out", main).innerHTML = '<div class="note note--bad" style="margin-top:12px">' + erros.map(esc).join("<br>") + "</div>"; return; }
         sel.motorista = s.motorista;

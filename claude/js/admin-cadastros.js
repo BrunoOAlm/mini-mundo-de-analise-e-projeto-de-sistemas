@@ -315,7 +315,19 @@
       var b = e.target.closest("[data-lp]"); if (!b) return;
       var p = FC.db.lgpd[+b.dataset.lp], c = FC.clienteById(p.clienteId);
       var m = FC.modal("Responder " + p.protocolo, FC.fld("Resposta ao titular", '<textarea class="txt" id="lr-t">' + (p.tipo.indexOf("Exclusão") >= 0 ? "Dados cadastrais excluídos. Contratos, pagamentos e infrações mantidos pelo prazo legal (retenção justificada)." : "") + "</textarea>") + '<button class="btn btn--primary" type="button" id="lr-ok" style="margin-top:12px">Concluir</button>');
-      $("#lr-ok", m).addEventListener("click", function () { p.resposta = $("#lr-t", m).value.trim() || "Pedido atendido."; p.status = "concluído"; if (c) FC.outbox(c.email, "e-mail", "privacidade", "Pedido " + p.protocolo + " concluído", p.resposta); FC.audit("Pedido de privacidade concluído", p.protocolo, p.tipo, "ok"); FC.save(); FC.closeModal(); FC.render(); });
+      $("#lr-ok", m).addEventListener("click", function () {
+        var resposta=$("#lr-t",m).value.trim();
+        if(p.servidor){
+          var bt=this;bt.disabled=true;
+          FC.api("POST","/empresa/privacidade/"+encodeURIComponent(p.protocolo),{resposta:resposta}).then(function(x){
+            if(!x.ok){FC.toast(x.dados.erro||"Não foi possível responder.","bad");return;}
+            Object.assign(p,x.dados.pedido);FC.audit("Pedido de privacidade concluído",p.protocolo,p.tipo,"ok");FC.save();FC.closeModal();FC.render();
+          }).finally(function(){bt.disabled=false;});return;
+        }
+        p.resposta=resposta||"Pedido atendido.";p.status="concluído";
+        if(c)FC.outbox(c.email,"e-mail","privacidade","Pedido "+p.protocolo+" concluído",p.resposta);
+        FC.audit("Pedido de privacidade concluído",p.protocolo,p.tipo,"ok");FC.save();FC.closeModal();FC.render();
+      });
     });
   };
 

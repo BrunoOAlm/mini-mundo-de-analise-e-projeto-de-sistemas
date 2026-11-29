@@ -37,3 +37,14 @@ test("rodar de novo restaura a base (sem duplicar) e as reservas de exemplo ocup
     condutorPrincipal: { proprio: true }, aceite: { versao: "termos-demo-v1" } });
   assert.equal(r.status, 409);
 });
+
+test("restauração remove mensagens e pedidos ligados a reservas e clientes", async () => {
+  const db = abrirBanco();
+  db.exec(await gerarSQL(FC, new Date()));
+  db.exec("INSERT INTO mensagens(id,cliente_id,reserva_codigo,para,canal,evento,assunto,corpo,status,criado_em) VALUES('MSG-SEED','C1','FC-EX001','ana@exemplo.com','e-mail','teste','Teste','Teste','entregue (simulado)','2026-11-29T15:00:00Z')");
+  db.exec("INSERT INTO pedidos_privacidade(protocolo,cliente_id,tipo,detalhes,criado_em,status) VALUES('LGPD-SEED','C1','Acesso aos meus dados','','2026-11-29T15:00:00Z','recebido')");
+  db.exec(await gerarSQL(FC, new Date()));
+  assert.equal((await db.prepare("SELECT COUNT(*) n FROM mensagens").first()).n, 0);
+  assert.equal((await db.prepare("SELECT COUNT(*) n FROM pedidos_privacidade").first()).n, 0);
+  assert.equal((await db.prepare("SELECT COUNT(*) n FROM clientes").first()).n, 4);
+});

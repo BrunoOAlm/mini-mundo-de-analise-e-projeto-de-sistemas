@@ -108,7 +108,7 @@
       '<p class="pnl-login__erro" id="la-erro" role="alert" hidden></p>' +
       '<button class="pnl-btn" type="submit">Entrar</button>' +
       '<button class="pnl-link" type="button" id="la-esqueci">Esqueci minha senha</button>' +
-      '<p class="pnl-login__nota">Protótipo: a senha é verificada no navegador; a proteção real vem com o backend.</p></form></div></div>';
+      '<p class="pnl-login__nota">Protótipo: operações compartilhadas exigem sessão da equipe no servidor.</p></form></div></div>';
     var form = $("form", view), erro = $("#la-erro", view);
     $("#la-email", view).focus();
     form.addEventListener("submit", function (e) {

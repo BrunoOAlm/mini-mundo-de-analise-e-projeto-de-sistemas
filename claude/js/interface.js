@@ -15,7 +15,7 @@
     var cur = function (h) { return active && active !== "#/" && h.indexOf(active) === 0 ? ' aria-current="page"' : ""; };
     var menu = FC.NAV_LINKS.concat([c && c.servidor ? ["#/meus-veiculos", "Meus veículos"] : [c ? "#/conta" : "#/consultar", "Minhas reservas"], ["#/produto/app", "Motoristas de app"], ["#/admin", "Área da empresa"]]);
     return '<div class="glass-wrap vnav-wrap' + (light ? " vnav-wrap--light" : "") + '"><div class="glass-halo" aria-hidden="true"></div><header class="glass vnav">' +
-      '<a class="vnav__logo" href="#/" aria-label="Falls Car — página inicial"><svg viewBox="0 0 1362 375" aria-hidden="true"><use href="#i-logo"/></svg><span>Falls<b class="logo-car">Car</b></span></a>' +
+      '<a class="vnav__logo" href="#/" aria-label="Falls Car — página inicial">' + FC.logo("branca", "logo-img--clara") + FC.logo("preta", "logo-img--escura") + '</a>' +
       '<nav class="vnav__links" aria-label="Seções do site">' + FC.NAV_LINKS.map(function (l) { return '<a href="' + l[0] + '"' + cur(l[0]) + ">" + l[1] + "</a>"; }).join("") + "</nav>" +
       '<div class="vnav__end">' +
       '<details class="vnav__lang"><summary aria-label="Idioma">' + GLOBO + '<span class="vs-lang-txt" data-notr>' + lang.toUpperCase() + '</span></summary><div class="glass vnav__lang-panel">' + (FC.langBtns ? FC.langBtns() : "") + "</div></details>" +
@@ -33,7 +33,7 @@
     ["Quais documentos preciso para retirar o veículo?", "Documento oficial com foto do titular, a CNH de cada condutor registrado na reserva e o código da reserva. Estrangeiros apresentam passaporte."],
     ["Posso alugar por qualquer período?", "Sim. Você escolhe data e hora de retirada e devolução livremente; não há pacotes fixos de 7, 15 ou 30 dias. O cálculo usa períodos de 24 horas (política de demonstração)."],
     ["Quando a reserva é confirmada?", "Somente depois do pagamento aprovado (crédito, débito ou Pix) e da verificação final de disponibilidade. Não aceitamos pagamento na retirada."],
-    ["Não tenho CNH. Posso alugar?", "Sim, contratando um motorista da Falls Car com habilitação compatível com o veículo. Você não poderá dirigir."],
+    ["Não tenho CNH. Posso alugar?", "Sim, se indicar outra pessoa habilitada como condutor principal. A locadora não oferece chofer neste projeto."],
     ["Posso alugar moto com CNH categoria B?", "Não. Motos exigem categoria A (ou AB e combinações com A). Categorias C, D e E não autorizam moto automaticamente."],
     ["O carro escolhido estará na minha loja?", "Se a unidade estiver em outra loja da mesma cidade, planejamos a transferência quando há tempo hábil antes da retirada. Caso contrário, ela nem aparece como opção."],
     ["Posso devolver em outra loja?", "Sim, quando a política estiver habilitada. A taxa é calculada e exibida antes do pagamento."],
@@ -71,7 +71,7 @@
     var nav = [["#/", "Início"], ["#/frota", "Frota"], ["#/lojas", "Lojas"], ["#/vantagens/retirada", "Serviços"], ["#/produto/app", "Motoristas de app"], ["#/ajuda", "Ajuda"]];
     var ativo = function (href) { return href === "#/" ? (h === "#/" || h === "#" || h === "") : h.indexOf(href.split("/").slice(0, 2).join("/")) === 0; };
     return '<footer class="ft"><div class="container">' +
-      '<div class="ft-top"><a class="ft-logo" href="#/" aria-label="Falls Car — página inicial"><svg viewBox="0 0 1362 375" aria-hidden="true"><use href="#i-logo"/></svg><span>Falls<b class="logo-car">Car</b></span></a>' +
+      '<div class="ft-top"><a class="ft-logo" href="#/" aria-label="Falls Car — página inicial">' + FC.logo("preta") + '</a>' +
       '<nav class="ft-nav" aria-label="Rodapé">' + nav.map(function (n) { return '<a href="' + n[0] + '"' + (ativo(n[0]) ? ' aria-current="page"' : "") + ">" + n[1] + "</a>"; }).join("") + "</nav></div>" +
       '<div class="ft-mid">' +
       (cfg.newsletter ? '<form class="ft-news" id="news-form" novalidate><h3 class="ft-h">Assine nossa newsletter' + rf("RF57") + '</h3><p class="ft-news__sub">Ofertas, novidades e dicas de viagem. Sem spam.</p>' +
