@@ -48,7 +48,7 @@
     }
     if (!carregado || carregado.cliente !== c.id || Date.now() - carregado.em > 30000) {
       view.innerHTML = '<div class="container page mv"><h1 class="t-h2">Meus veículos</h1><p class="muted" role="status" style="margin-top:12px">Carregando suas locações…</p></div>';
-      FC.api("GET", "/reservas").then(function (r) {
+      FC.carregarReservas(true).then(function (r) {
         if (r.status === 401) { FC.esquecerClienteServidor(); carregado = null; FC.render(); return; }
         carregado = { cliente: c.id, em: Date.now(), reservas: r.ok ? r.dados.reservas : [], erro: r.ok ? null : (r.dados.erro || "Não foi possível carregar.") };
         carregado.reservas.forEach(function (x) { FC.guardarReservaServidor(x); });

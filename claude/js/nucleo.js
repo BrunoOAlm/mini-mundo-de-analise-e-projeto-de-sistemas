@@ -135,13 +135,18 @@
     if (!h) return { fechado: true, motivo: "Fechada neste dia da semana" };
     return { fechado: false, abre: h[0], fecha: h[1] };
   };
-  // retirada e devolução livres: qualquer dia e hora, sem depender do expediente da loja
-  FC.slots = function () {
-    var step = FC.cfg().intervaloHorarioMin, out = [];
+  FC.slots = function (loja, dataStr) {
+    var step = FC.cfg().intervaloHorarioMin || 30, out = [];
+    if (!loja || !dataStr) return out;
     for (var m = 0; m < 1440; m += step) out.push(FC.pad(Math.floor(m / 60)) + ":" + FC.pad(m % 60));
     return out;
   };
-  FC.validaHorario = function () { return { ok: true }; };
+  FC.validaHorario = function (loja, dt) {
+    if (!loja || !loja.ativa || isNaN(new Date(dt))) return { ok: false, msg: "Loja ou horário inválido." };
+    var d = new Date(dt), step = FC.cfg().intervaloHorarioMin || 30;
+    return d.getSeconds() === 0 && d.getMilliseconds() === 0 && d.getMinutes() % step === 0
+      ? { ok: true } : { ok: false, msg: "Escolha um horário em intervalos de " + step + " minutos." };
+  };
   FC.alternativasHorario = function (loja, dt) {
     var out = [];
     for (var i = 0; i < 7 && out.length < 3; i++) {
@@ -301,7 +306,7 @@
   FC.planoApp = function (id) { return FC.PLANOS_APP.filter(function (p) { return p.id === id; })[0] || null; };
   FC.calcularPreco = function (sel, opts) {
     opts = opts || {};
-    var cfg = FC.cfg();
+    var cfg = sel.configSnapshot || FC.cfg();
     var v = FC.veiculoById(sel.veiculoId);
     var tarifa = sel.tarifaVersao ? FC.db.tarifas.filter(function (t) { return t.versao === sel.tarifaVersao; })[0] : FC.tarifaVigente(sel.inicio);
     var dur = FC.duracao(sel.inicio, sel.fim);
@@ -360,7 +365,10 @@
   FC.criarReservaPendente = function (sel, clienteId, canal, autor) {
     FC.limparBloqueios();
     var v = FC.veiculoById(sel.veiculoId);
+    if (sel.motorista && !FC.motoristasElegiveis(v, sel.lojaRetirada, sel.inicio, sel.fim).some(function (m) { return m.id === sel.motorista; })) return { erro: "O motorista escolhido não está disponível para este veículo e período." };
     if (FC.conflitos(v.id, sel.inicio, sel.fim).length) return { erro: "Esta unidade acabou de ficar indisponível para o período. Escolha outra unidade." };
+    var errosExtras = FC.validarExtras(sel, true);
+    if (errosExtras.length) return { erro: errosExtras.join(" ") };
     var preco = FC.calcularPreco(sel, { clienteId: clienteId });
     var expira = new Date(Date.now() + FC.cfg().holdMin * 60000).toISOString();
     var r = {
@@ -414,6 +422,8 @@
     r.pagamentos = r.pagamentos || [];
     idEvento = idEvento || FC.uid("PG");
     if (r.pagamentos.some(function (p) { return p.idEvento === idEvento; })) return { reserva: r, duplicado: true, msg: "Evento de pagamento repetido ignorado — nada foi cobrado ou confirmado de novo (RF80)." };
+    if (r.pagamento === "aprovado") return { reserva: r, duplicado: true, msg: "Pagamento já aprovado; nenhum estado foi alterado." };
+    if (["cancelada", "encerrada", "excecao"].indexOf(r.estado) >= 0) return { erro: "Esta reserva não aceita novos pagamentos." };
     if (r.pagamento === "aprovado" && resultado.indexOf("aprovado") === 0) return { reserva: r, duplicado: true, msg: "Pagamento já aprovado anteriormente — confirmação não duplicada." };
     var pg = { idEvento: idEvento, data: new Date().toISOString(), metodo: metodo, parcelas: parcelas || 1, valor: FC.valorAgora(r), resultado: resultado, ambiente: "DEMONSTRAÇÃO" };
     r.pagamentos.push(pg);
@@ -522,7 +532,7 @@
       return { erro: "E-mail/CPF ou senha incorretos." };
     }
     FC.db.sessao.tentativas[ident] = { n: 0, ate: 0 };
-    FC.db.sessao.clienteId = c.id; FC.save();
+    FC.db.sessao.clienteId = c.id; FC.db.reservas = FC.db.reservas.filter(function (r) { return r.clienteId !== c.id || r.servidor; }); FC.save();
     return { cliente: c };
   };
   FC.clienteAtual = function () { return FC.db.sessao.clienteId ? FC.clienteById(FC.db.sessao.clienteId) : null; };
@@ -585,19 +595,18 @@
   // cópia local do cliente do servidor: as telas existentes (etapas da reserva, Minha conta) leem FC.db.clientes
   FC.guardarClienteServidor = function (c) {
     var local = FC.clienteById(c.id);
-    var dados = { id: c.id, nome: c.nome, email: c.email, docTipo: c.docTipo, doc: c.doc, telefone: c.telefone, nascimento: c.nascimento, cnh: c.cnh, criadoEm: c.criadoEm, servidor: true };
+    var dados = { id: c.id, nome: c.nome, email: c.email, docTipo: c.docTipo, doc: c.doc, telefone: c.telefone, nascimento: c.nascimento, cnh: c.cnh, marketing: !!c.marketing, newsletter: !!c.newsletter, criadoEm: c.criadoEm, servidor: true };
     if (local) { if (!local.servidor) local.preexistente = true; Object.assign(local, dados); } // cliente de demonstração local com o mesmo id: não some ao sair
     else FC.db.clientes.push(Object.assign({ marketing: false, newsletter: false, bloqueado: null }, dados));
-    FC.db.sessao.clienteId = c.id; FC.save();
+    FC.db.sessao.clienteId = c.id; FC.db.reservas = FC.db.reservas.filter(function (r) { return r.clienteId !== c.id || r.servidor; }); FC.save();
     return FC.clienteById(c.id);
   };
   // cópia local de uma reserva do servidor (confirmação, comprovante e Minha conta leem FC.db.reservas)
   FC.guardarReservaServidor = function (r) {
     var v = FC.veiculoById(r.veiculoId) || {};
     var local = FC.reservaByCodigo(r.codigo);
-    var dados = { codigo: r.codigo, clienteId: FC.db.sessao.clienteId, canal: "site", veiculoId: r.veiculoId, grupo: v.grupo, tipo: v.tipo, lojaRetirada: r.lojaRetirada,
-      lojaDevolucao: r.lojaDevolucao, inicio: r.inicio, fim: r.fim, estado: r.estado, pagamento: r.pagamento, metodo: r.metodo, parcelas: r.parcelas, preco: r.preco,
-      motorista: r.motorista, tarifaVersao: r.tarifaVersao, bloqueioExpira: r.bloqueioExpira, criadoEm: r.criadoEm, eventos: r.eventos || [], servidor: true };
+    var dados = Object.assign({ condutores: [], protecoes: [], acessorios: [], despesas: [], infracoes: [], sinistros: [], pagamentos: [], reembolsos: [], eventos: [], avaliacao: null }, r,
+      { clienteId: r.clienteId || FC.db.sessao.clienteId, grupo: r.grupo || v.grupo, tipo: r.tipo || v.tipo, servidor: true });
     if (local) Object.assign(local, dados);
     else FC.db.reservas.push(Object.assign({ condutores: [], protecoes: [], acessorios: [], despesas: [], infracoes: [], sinistros: [], pagamentos: [], avaliacao: null }, dados));
     FC.save();
@@ -605,12 +614,13 @@
   };
   FC.esquecerClienteServidor = function () {
     var id = FC.db.sessao.clienteId, c = id && FC.clienteById(id);
+    var haviaSessaoServidor = !!(c && c.servidor);
     if (c && c.servidor) {
       FC.db.reservas = FC.db.reservas.filter(function (r) { return !(r.servidor && r.clienteId === id); });
       if (c.preexistente) { delete c.servidor; delete c.preexistente; }
       else FC.db.clientes = FC.db.clientes.filter(function (x) { return x.id !== id; });
     }
-    FC.db.sessao.clienteId = null; FC.db.rascunho = null; FC.save();
+    FC.db.sessao.clienteId = null; if (haviaSessaoServidor) FC.db.rascunho = null; FC.save();
   };
   // ao abrir qualquer página: quem tem sessão no servidor continua logado (o refresh não desloga)
   FC.sessaoCliente = function () {
@@ -632,12 +642,12 @@
   // ocupações gravadas no servidor entram na agenda local para a busca não oferecer carro já alugado
   FC.ocupacaoServidor = function (ini, fim) {
     var chave = new Date(ini).toISOString() + "|" + new Date(fim).toISOString();
-    if (FC._ocupChave === chave) return Promise.resolve(true);
+    if (FC._ocupChave === chave && !FC._ocupErro && Date.now() - (FC._ocupEm || 0) < 15000) return Promise.resolve(true);
     return FC.api("GET", "/ocupacao?inicio=" + encodeURIComponent(new Date(ini).toISOString()) + "&fim=" + encodeURIComponent(new Date(fim).toISOString())).then(function (r) {
-      FC._ocupChave = chave;
+      if (r.ok) FC._ocupChave = chave;
       FC.db.agenda = FC.db.agenda.filter(function (a) { return !a.servidor; });
       if (!r.ok) { FC._ocupErro = true; return false; }
-      FC._ocupErro = false;
+      FC._ocupErro = false; FC._ocupEm = Date.now();
       (r.dados.ocupados || []).forEach(function (o, i) { FC.db.agenda.push({ id: "SRV" + i, veiculoId: o.veiculoId, inicio: o.inicio, fim: o.fim, tipo: "reserva", ref: "servidor", servidor: true }); });
       return true;
     });

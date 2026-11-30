@@ -109,7 +109,7 @@ var US = '<svg viewBox="0 0 22 22" aria-hidden="true"><rect width="22" height="2
       : '<a class="header__admin" href="' + (c ? "#/conta" : "#/consultar") + '">Minhas reservas</a>' +
         (c ? '<a class="btn btn--secondary-on-dark btn--sm" href="#/conta">' + icon("account", 16) + esc(c.nome.split(" ")[0]) + "</a>" : '<a class="btn login-btn btn--sm" href="#/conta">Entrar/Cadastrar</a>');
     return (admin ? "" : topbar()) + '<header class="header"><div class="container"><div class="header__top">' +
-      '<a class="logo" href="#/" aria-label="Falls Car — página inicial"><svg class="logo__mark" viewBox="0 0 1362 375" aria-hidden="true"><use href="#i-logo"/></svg><span class="logo__text">Falls<b class="logo-car">Car</b></span></a>' +
+      '<a class="logo" href="#/" aria-label="Falls Car — página inicial">' + FC.logo("branca") + '</a>' +
       (admin ? "" : '<nav class="primary-nav" aria-label="Seções do site">' + TABS.map(function (t) {
         var is = t[0] === active;
         return '<a class="nav-tab' + (is ? " is-active" : "") + '" href="' + t[0] + '"' + (is ? ' aria-current="page"' : "") + "><span>" + t[1] + "</span></a>";
@@ -134,7 +134,7 @@ var US = '<svg viewBox="0 0 22 22" aria-hidden="true"><rect width="22" height="2
   FC.chatInit = function () {
     if ($("#chat")) return;
     var fab = document.createElement("button");
-    fab.type = "button"; fab.className = "chat-fab"; fab.id = "chat-fab"; fab.setAttribute("aria-expanded", "false"); fab.setAttribute("aria-controls", "chat");
+    fab.type = "button"; fab.className = "chat-fab"; fab.id = "chat-fab"; fab.setAttribute("aria-label", "Atendimento"); fab.setAttribute("aria-expanded", "false"); fab.setAttribute("aria-controls", "chat");
     fab.innerHTML = icon("chat", 20) + "<span>Atendimento</span>";
     var box = document.createElement("section");
     box.className = "chat"; box.id = "chat"; box.setAttribute("role", "dialog"); box.setAttribute("aria-label", "Atendimento Falls Car");
@@ -151,7 +151,7 @@ var US = '<svg viewBox="0 0 22 22" aria-hidden="true"><rect width="22" height="2
     $(".chat__close", box).addEventListener("click", function () { abrir(false); });
     box.addEventListener("keydown", function (e) { if (e.key === "Escape") abrir(false); });
     box.addEventListener("click", function (e) {
-      if (e.target.closest("[data-fechar-chat]")) { box.classList.remove("is-open"); fab.setAttribute("aria-expanded", "false"); return; }
+      if (e.target.closest("[data-fechar-chat]")) { box.classList.remove("is-open"); fab.setAttribute("aria-label", "Atendimento"); fab.setAttribute("aria-expanded", "false"); return; }
       var q = e.target.closest("[data-q]"); if (!q) return;
       var r = chatResposta(q.dataset.q), log = $("#chat-log", box);
       log.insertAdjacentHTML("beforeend", '<p class="msg msg--me">' + esc(r[0]) + '</p><p class="msg msg--bot">' + r[1] + "</p>");
@@ -169,13 +169,18 @@ var US = '<svg viewBox="0 0 22 22" aria-hidden="true"><rect width="22" height="2
     var admin = r.parts[0] === "admin";
     var key = admin ? "admin" : (r.parts[0] || "inicio");
     // Página inicial fica em figma/; o resto do site fica em claude/. Troca de pasta levando a busca junto.
-    if (FC.PAGINA === "inicio" ? key !== "inicio" : (key === "inicio" || !FC.routes[key])) {
+    if (FC.PAGINA === "inicio" ? key !== "inicio" : (key === "inicio" || (!admin && !FC.routes[key]))) {
       FC.guardarEstado();
       location.replace((FC.PAGINA === "inicio" ? FC.URL_SITE : FC.URL_INICIO) + (key === "inicio" ? "" : location.hash));
       return;
     }
+    if (admin && !FC.routes.admin) {
+      $("#app").innerHTML = '<main class="container page"><p role="status">Carregando área da empresa…</p></main>';
+      FC.carregarAdmin().then(FC.render).catch(function () { $("#app").innerHTML = '<main class="container page"><h1>Não foi possível abrir o painel</h1><p>Atualize a página para tentar novamente.</p></main>'; }); return;
+    }
     var fn = FC.routes[key];
     var app = $("#app");
+    if (FC._limparHero) FC._limparHero();
     var activeTab = "#/" + (r.parts[0] === "veiculos" || r.parts[0] === "reserva" ? "" : (r.parts[0] || ""));
     if (r.parts[0] === "conta") activeTab = "";
     document.body.classList.toggle("is-admin", admin); FC.chatInit();
@@ -199,7 +204,13 @@ var US = '<svg viewBox="0 0 22 22" aria-hidden="true"><rect width="22" height="2
       FC.confirmar2("Restaurar base de demonstração", "<p>Todas as reservas, cadastros e alterações feitos nesta demonstração serão substituídos pela base inicial.</p>", "Restaurar", function () { FC.resetDB(); FC.toast("Base de demonstração restaurada.", "ok"); FC.go("#/"); }, true);
     });
     var sair = $("#admin-sair");
-    if (sair) sair.addEventListener("click", function () { FC.audit("Logout administrativo", "sessão", "", "ok"); FC.db.sessao.adminId = null; FC.save(); FC.go("#/admin"); });
+    if (sair) sair.addEventListener("click", function () {
+      sair.disabled = true;
+      FC.api("POST", "/empresa/sair", {}).then(function (r) {
+        if (!r.ok) { FC.toast("Não foi possível encerrar a sessão da empresa. Tente novamente.", "bad"); sair.disabled = false; return; }
+        FC.audit("Logout administrativo", "sessão", "", "ok"); FC.db.sessao.adminId = null; FC.save(); FC.go("#/admin");
+      }).catch(function () { FC.toast("Não foi possível encerrar a sessão da empresa. Tente novamente.", "bad"); sair.disabled = false; });
+    });
     var pc = $("#pref-cookies");
     if (pc) pc.addEventListener("click", function (e) { e.preventDefault(); FC.db.cookies = null; FC.save(); cookieBanner(true); });
     $$("[data-loja-app]").forEach(function (b) { b.addEventListener("click", function () { FC.toast("App na " + b.dataset.lojaApp + " em breve."); }); });
@@ -263,6 +274,7 @@ var US = '<svg viewBox="0 0 22 22" aria-hidden="true"><rect width="22" height="2
       : '<div class="veh__ph" role="img" aria-label="' + esc(v.modelo) + '">' + icon(v.tipo === "moto" ? "moto" : "car", 56) + "</div>";
   };
   FC.fotoSrc = function (f) { return (FC.PAGINA === "inicio" ? "../claude/" : "") + "assets/carros/" + f + ".jpg"; };
+  FC.logo = function (cor, cls) { return '<img class="logo-img' + (cls ? " " + cls : "") + '" src="' + (FC.PAGINA === "inicio" ? "../claude/" : "") + 'assets/img/logo-fallscar-' + cor + '.png" alt="" width="474" height="180" decoding="async">'; };
   FC.badgesVeiculo = function (v) {
     var b = [];
     b.push('<span class="badge">' + icon("person", 14) + v.lugares + " lugares</span>");
@@ -292,5 +304,5 @@ var US = '<svg viewBox="0 0 22 22" aria-hidden="true"><rect width="22" height="2
   window.addEventListener("hashchange", FC.render);
   // primeiro confere a sessão do cliente no servidor (refresh não desloga); sem servidor, segue só com os dados locais
   document.addEventListener("DOMContentLoaded", function () { FC.sessaoCliente().then(FC.render, FC.render); });
-  setInterval(function () { var before = JSON.stringify(FC.db.agenda.length); FC.limparBloqueios(); }, 30000);
+  setInterval(function () { FC.limparBloqueios(); }, 30000);
 })();

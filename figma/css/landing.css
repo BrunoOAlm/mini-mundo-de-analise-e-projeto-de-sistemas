@@ -223,7 +223,6 @@
 @keyframes sobeLimpo { from { opacity: 0; translate: 0 34px; } to { opacity: 1; translate: none; } }
 @keyframes desce { from { opacity: 0; translate: 0 -18px; } to { opacity: 1; translate: none; } }
 @keyframes zoomOut { from { scale: 1.12; } to { scale: 1; } }
-@media (hover: none), (max-width: 760px) { .view-in .vhero__sub { animation-name: sobeLimpo; } }
 .vhero__video, .vhero__poster { will-change: translate; }
 
 @media (max-width: 1024px) {
@@ -494,3 +493,9 @@ html.com-entrada, html.com-entrada body { overflow: hidden; }
 .entrada__barra::after { content: ""; display: block; height: 100%; background: var(--c-accent); transform-origin: left; animation: entrada-barra 2.6s linear both; }
 @keyframes entrada-barra { from { transform: scaleX(0); } }
 @media (prefers-reduced-motion: reduce) { .entrada__barra::after { animation: none; } }
+
+/* Controles nativos do vídeo, separados do formulário e do atendimento. */
+.hero-media{position:absolute;z-index:8;top:110px;right:max(20px,env(safe-area-inset-right));display:flex;gap:8px}
+.hero-media button{min-height:44px;min-width:44px;display:flex;align-items:center;gap:8px;padding:10px 14px;border:1px solid #fff9;border-radius:12px;background:#121212e8;color:#fff;font:inherit;cursor:pointer}
+.hero-media button:focus-visible{outline:3px solid #ffc21a;outline-offset:3px}
+@media(max-width:600px){.hero-media{top:92px;right:12px}.hero-media button{padding:10px}.hero-media span{font-size:12px}}

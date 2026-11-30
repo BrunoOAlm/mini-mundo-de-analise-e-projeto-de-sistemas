@@ -11,13 +11,13 @@
   // a página inicial sempre abre no topo: o hero (e o som do vídeo) é a primeira coisa que se vê
   if ("scrollRestoration" in history) history.scrollRestoration = "manual";
 
-  /* ---------- Abertura: a marca aparece e a tela sai sozinha; um clique/tecla nela entra na hora já com som ---------- */
+  /* ---------- Abertura: a marca aparece e a tela sai sozinha ou por interação ---------- */
   (function () {
     var tela = document.createElement("div");
     tela.className = "entrada"; tela.setAttribute("aria-hidden", "true"); // abertura decorativa
-    tela.innerHTML = '<div class="entrada__in"><svg class="entrada__logo" viewBox="0 0 1362 375"><use href="#i-logo"/></svg>' +
+    tela.innerHTML = '<div class="entrada__in">' + FC.logo("branca", "entrada__logo") + '' +
       '<p class="entrada__marca">Falls<b>Car</b></p><p class="entrada__sub">Vá além do destino.</p>' +
-      '<i class="entrada__barra"></i><p class="entrada__som">Toque para entrar com som</p></div>';
+      '<i class="entrada__barra"></i><p class="entrada__som">Toque para entrar</p></div>';
     document.body.appendChild(tela); document.documentElement.classList.add("com-entrada");
     var saiu = false, timer;
     function sair() {
@@ -26,7 +26,6 @@
       document.documentElement.classList.remove("com-entrada"); tela.classList.add("is-saindo");
       setTimeout(function () { tela.parentNode && tela.parentNode.removeChild(tela); }, 700);
     }
-    // o mesmo pointerdown/keydown já libera o som do hero (bindHeroVideo, em captura)
     ["pointerdown", "keydown"].forEach(function (t) { document.addEventListener(t, sair); });
     timer = setTimeout(sair, matchMedia("(prefers-reduced-motion: reduce)").matches ? 1200 : 2600);
   })();
@@ -68,9 +67,10 @@
   FC.heroVideo = function (b, extra) {
     return '<section class="vhero" aria-labelledby="vhero-t">' +
       '<img class="vhero__poster" src="' + FC.HERO_POSTER + '" alt="" aria-hidden="true">' +
-      '<video class="vhero__video" autoplay muted loop playsinline preload="auto" disablepictureinpicture disableremoteplayback controlslist="nodownload nofullscreen noplaybackrate noremoteplayback" poster="' + FC.HERO_POSTER + '" aria-hidden="true" tabindex="-1"><source src="' + FC.HERO_VIDEO + '" type="video/mp4"></video>' +
+      '<video class="vhero__video" autoplay muted loop playsinline preload="metadata" disablepictureinpicture disableremoteplayback controlslist="nodownload nofullscreen noplaybackrate noremoteplayback" poster="' + FC.HERO_POSTER + '" aria-hidden="true" tabindex="-1"><source src="' + FC.HERO_VIDEO + '" type="video/mp4"></video>' +
       '<div class="vhero__shade" aria-hidden="true"></div>' +
       FC.heroNav() +
+      '<div class="hero-media" role="group" aria-label="Controles do vídeo"><button type="button" id="hero-som" aria-label="Ativar som" aria-pressed="false">' + icon("volume", 20) + '<span>Ativar som</span></button><button type="button" id="hero-pausa" aria-label="Pausar vídeo">' + icon("pause", 20) + '<span>Pausar</span></button></div>' +
       '<div class="vhero__content"><h1 class="vhero__title" id="vhero-t">Vá além do destino.</h1>' +
       '<p class="vhero__sub">Carros selecionados para tornar cada viagem <br class="br-desk">mais confortável, segura e inesquecível.</p>' +
       FC.heroSearch(b) + (extra || "") + "</div>" +
@@ -79,28 +79,28 @@
   FC.bindHeroVideo = function (view) {
     var vid = $(".vhero__video", view), hero = $(".vhero", view);
     if (!vid || !hero) return;
-    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) { vid.removeAttribute("autoplay"); vid.pause(); return; }
-    // som só com o topo do hero na tela; o navegador exige uma interação antes de liberar o som
-    var liberado = false;
-    function noTopo() { return window.scrollY < hero.offsetHeight * 0.5; }
-    function ajusta() {
-      if (!vid.isConnected) { window.removeEventListener("scroll", ajusta); return; }
-      var on = liberado && noTopo();
-      if (vid.muted === !on) return;
-      vid.muted = !on; vid.volume = 0.7;
-      if (on) { var p = vid.play(); if (p && p.catch) p.catch(function () { vid.muted = true; }); }
+    if (FC._limparHero) FC._limparHero();
+    var som = $("#hero-som", view), pausa = $("#hero-pausa", view);
+    var preferencia = FC.audioHero || { mudo: true, pausado: false };
+    FC.audioHero = preferencia;
+    var reduz = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduz) preferencia.pausado = true;
+    function atualiza() {
+      vid.muted = preferencia.mudo || window.scrollY >= hero.offsetHeight;
+      vid.volume = 0.7;
+      som.setAttribute("aria-label", preferencia.mudo ? "Ativar som" : "Silenciar vídeo");
+      som.setAttribute("aria-pressed", String(!preferencia.mudo));
+      $("span", som).textContent = preferencia.mudo ? "Ativar som" : "Silenciar";
+      pausa.setAttribute("aria-label", preferencia.pausado ? "Reproduzir vídeo" : "Pausar vídeo");
+      $("span", pausa).textContent = preferencia.pausado ? "Reproduzir" : "Pausar";
     }
-    function libera() {
-      ["pointerdown", "keydown", "touchstart"].forEach(function (t) { document.removeEventListener(t, libera, true); });
-      liberado = true; ajusta();
-    }
-    vid.muted = false; vid.volume = 0.7;
-    var tenta = vid.play();
-    if (tenta && tenta.then) tenta.then(function () { liberado = true; ajusta(); }, function () {
-      vid.muted = true; var p2 = vid.play(); if (p2 && p2.catch) p2.catch(function () {});
-      ["pointerdown", "keydown", "touchstart"].forEach(function (t) { document.addEventListener(t, libera, true); });
-    });
-    window.addEventListener("scroll", ajusta, { passive: true });
+    function tocar() { var p = vid.play(); if (p && p.catch) p.catch(function () { preferencia.mudo = true; preferencia.pausado = true; atualiza(); }); }
+    som.addEventListener("click", function () { preferencia.mudo = !preferencia.mudo; atualiza(); if (!preferencia.pausado) tocar(); });
+    pausa.addEventListener("click", function () { preferencia.pausado = !preferencia.pausado; if (preferencia.pausado) vid.pause(); else tocar(); atualiza(); });
+    function rolar() { if (!vid.isConnected) { FC._limparHero(); return; } atualiza(); }
+    FC._limparHero = function () { vid.pause(); vid.muted = true; window.removeEventListener("scroll", rolar); FC._limparHero = null; };
+    window.addEventListener("scroll", rolar, { passive: true });
+    atualiza(); if (preferencia.pausado) vid.pause(); else tocar();
   };
 
   /* ---------- Serviços ---------- */
@@ -152,7 +152,7 @@
     var etapas = [["doc", "Documentos conferidos", 0, true], ["money", "Pagamento aprovado", 0, true], ["check", "Check-in online", 50, false, "Fazer check-in", "relampago"], ["edit", "Vistoria por fotos", 30, false, "Enviar fotos"]];
     var inicio = '<section class="fa-tela is-on" data-tela="inicio">' +
       '<header class="fa-top"><button type="button" class="fa-ico" data-toast="Menu da prévia: use as abas lá embaixo." aria-label="Menu">' + icon("list", 20) + "</button>" +
-      '<div class="fa-logo"><b>Falls<span>Car</span></b><small>Locação de Carros e Motos</small></div>' +
+      '<div class="fa-logo">' + FC.logo("branca", "fa-logo__img") + '<small>Locação de Carros e Motos</small></div>' +
       '<button type="button" class="fa-ico fa-bell" data-ir="ofertas" aria-label="Notificações">' + icon("inbox", 20) + "<i></i></button></header>" +
       '<div class="fa-hello"><button type="button" class="fa-avatar" data-perfil aria-label="Ampliar foto de perfil de Jensen Huang"><img src="img/perfil-jensen.jpg" alt="" width="52" height="52"></button><div><b>Olá, Jensen!</b><span>Que bom ter você por aqui.</span></div></div>' +
       '<div class="fa-sheet"><article class="fa-card"><p class="fa-card__t">' + icon("calendar", 16) + "Sua próxima locação</p>" +

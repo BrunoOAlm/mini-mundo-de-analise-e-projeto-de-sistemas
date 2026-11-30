@@ -23,7 +23,7 @@
     });
     return grupos.map(function (g) { return nomes[g.ini] + (g.fim !== g.ini ? "–" + nomes[g.fim] : "") + " " + g.h; }).join(" · ");
   }
-  function abertaAgora(l) { var ex = FC.expediente(l, new Date()), hm = FC.horaBR(new Date()); return !ex.fechado && hm >= ex.abre && hm <= ex.fecha; }
+  function abertaAgora(l) { var ex=FC.expediente(l,new Date()), h=FC.horaBR(new Date()); return !ex.fechado && h>=ex.abre && h<=ex.fecha; }
   function infoLoja(l, km) {
     var exc = (l.excecoes || []).map(function (e) { return FC.dataBR(e.data + "T12:00:00") + ": " + (e.fechado ? "fechada" : "horário especial") + " (" + e.motivo + ")"; }).join("; ");
     var wa = "https://wa.me/" + l.whatsapp.replace(/\D/g, "");
@@ -279,6 +279,7 @@
         (cnh && cnh.status !== "conferida" ? '<p class="small muted" style="margin-top:8px">Se a CNH ainda estiver em conferência, o atendente confere no balcão.</p>' : "") + "</section>");
       $("#ck-back", view).addEventListener("click", function () { ckState.passo = 1; FC.render(); });
       $("#ck-next", view).addEventListener("click", function () {
+        if (r.servidor) { FC.comandoReserva(r,"checkin",{aceite:true}).then(function(x){if(!x.ok){FC.toast(x.dados.erro,"bad");return;}FC.render();}); return; }
         r.checkin = { data: new Date().toISOString(), token: "CK-" + r.codigo.slice(3) + "-" + Date.now().toString(36).slice(-4).toUpperCase() };
         (r.eventos = r.eventos || []).push({ data: r.checkin.data, autor: c.nome, evento: "Check-in online concluído" });
         FC.audit("Check-in online", r.codigo, "", "ok", c.nome); FC.save(); ckState.passo = 3; FC.render();
@@ -402,7 +403,7 @@
           if (!$("#cd-priv", b).checked) err("cd-priv", "Necessário para criar a conta.");
           if (!ok) { var f = $(".has-error input, .has-error select", b); if (f) f.focus(); return; }
           var bt = $("button[type=submit]", b); bt.disabled = true;
-          FC.api("POST", "/cadastro", { nome: v("cd-nome"), email: v("cd-email"), docTipo: $("#cd-tipo", b).value === "CPF" ? "CPF" : "Passaporte", doc: v("cd-doc"), nascimento: v("cd-nasc"), telefone: v("cd-tel"), senha: pw }).then(function (r) {
+          FC.api("POST", "/cadastro", { nome: v("cd-nome"), email: v("cd-email"), docTipo: $("#cd-tipo", b).value, doc: v("cd-doc"), nascimento: v("cd-nasc"), telefone: v("cd-tel"), marketing: $("#cd-mkt", b).checked, senha: pw }).then(function (r) {
             bt.disabled = false;
             if (!r.ok) {
               var cs = r.dados.campos || {}, mapa = { nome: "cd-nome", email: "cd-email", doc: "cd-doc", telefone: "cd-tel", senha: "cd-pw" };
@@ -626,13 +627,19 @@
       '<h2 class="t-h3" style="margin:32px 0 12px">Despesas posteriores' + rf("RF28", "RF88") + '</h2><p class="small muted" style="margin-bottom:12px">Cobranças após a devolução aparecem separadas do valor original, com evidências e opção de contestação.</p>' +
       (despesas.length ? '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Reserva</th><th>Despesa</th><th>Evidência</th><th>Situação</th><th class="num">Valor</th><th></th></tr></thead><tbody>' + despesas.map(function (x) {
         return "<tr><td>" + esc(x.r.codigo) + "</td><td>" + esc(x.d.descricao) + "</td><td>" + esc(x.d.evidencia || "—") + "</td><td>" + esc(x.d.status) + (x.d.contestacao ? "<br><span class=\"small\">Contestação: " + esc(x.d.contestacao.texto) + "</span>" : "") + '</td><td class="num">' + brl(x.d.valor) + '</td><td>' + (x.d.status === "pendente" ? '<button class="btn btn--ghost btn--sm" type="button" data-cont="' + x.r.codigo + "|" + x.i + '">Contestar</button>' : "") + "</td></tr>";
-      }).join("") + "</tbody></table></div>" : '<div class="box empty">Nenhuma despesa pendente.</div>');
+      }).join("") + "</tbody></table></div>" : '<div class="box empty">Nenhuma despesa pendente.</div>') +
+      rs.filter(function(r){return r.cobrancasSemanais && r.cobrancasSemanais.length;}).map(function(r){return '<section class="box" style="margin-top:24px"><h3>Plano semanal · '+esc(r.codigo)+'</h3><p class="small muted">Cobranças antecipadas no simulador. Nenhum valor é debitado de verdade.</p><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Semana</th><th>Início</th><th>Situação</th><th class="num">Valor</th><th></th></tr></thead><tbody>'+r.cobrancasSemanais.map(function(s){return '<tr><td>'+s.semana+'</td><td>'+FC.dtBR(s.inicio)+'</td><td>'+esc(s.status)+'</td><td class="num">'+brl(s.valor)+'</td><td>'+(r.servidor && s.status==='pendente' && r.estado==='confirmada' ? '<button class="btn btn--ghost btn--sm" type="button" data-semana="'+esc(r.codigo)+'|'+s.semana+'">Pagar semana</button>':'')+'</td></tr>';}).join('')+'</tbody></table></div></section>';}).join('');
+    body.addEventListener("click",function(e){var b=e.target.closest("[data-semana]");if(!b)return;var partes=b.dataset.semana.split("|"),r=FC.reservaByCodigo(partes[0]),s=r.cobrancasSemanais.find(function(x){return x.semana===+partes[1];});
+      var m=FC.modal("Pagamento antecipado · semana "+s.semana,'<p>Valor: <strong>'+brl(s.valor)+'</strong>. Início: '+FC.dtBR(s.inicio)+'. Operação simulada.</p>'+FC.fld("Meio de pagamento",'<select class="sel" id="sem-metodo"><option value="pix">Pix</option><option value="credito">Crédito</option><option value="debito">Débito</option></select>')+'<button type="button" class="btn btn--primary" id="sem-pagar">Confirmar pagamento simulado</button>');
+      $("#sem-pagar",m).addEventListener("click",function(){var bt=this;bt.disabled=true;FC.comandoReserva(r,"semana",{semana:s.semana,metodo:$("#sem-metodo",m).value,resultado:"aprovado",idEvento:FC.uid("SEM-")}).then(function(x){bt.disabled=false;if(!x.ok){FC.toast(x.dados.erro,"bad");return;}FC.closeModal();FC.toast("Semana paga no simulador.","ok");FC.render();});});
+    });
     body.addEventListener("click", function (e) {
       var b = e.target.closest("[data-cont]"); if (!b) return;
       var p = b.dataset.cont.split("|"), r = FC.reservaByCodigo(p[0]), d = r.despesas[+p[1]];
       var m = FC.modal("Contestar despesa", "<p>" + esc(d.descricao) + " — " + brl(d.valor) + "</p>" + FC.fld("Motivo da contestação", '<textarea class="txt" id="ct-t" autofocus></textarea>') + '<button class="btn btn--primary" type="button" id="ct-ok" style="margin-top:12px">Enviar contestação</button>');
       $("#ct-ok", m).addEventListener("click", function () {
         var t = $("#ct-t", m).value.trim(); if (t.length < 10) { FC.toast("Descreva o motivo (mín. 10 caracteres).", "bad"); return; }
+        if (r.servidor) { FC.comandoReserva(r,"contestar",{indice:+p[1],motivo:t}).then(function(x){if(!x.ok){FC.toast(x.dados.erro,"bad");return;}FC.closeModal();FC.toast("Contestação registrada.","ok");FC.render();}); return; }
         d.contestacao = { texto: t, data: new Date().toISOString() }; d.status = "em contestação";
         FC.evento(r, "Cliente contestou despesa: " + d.descricao); FC.audit("Contestação de despesa", r.codigo, d.descricao, "aberta"); FC.save(); FC.closeModal(); FC.toast("Contestação registrada.", "ok"); FC.render();
       });
@@ -719,7 +726,7 @@
   }
 
   function tabMensagens(body, c) {
-    var msgs = FC.db.saida.filter(function (m) { return m.para === c.email || m.para === c.telefone; });
+    var msgs = FC.db.saida.filter(function (m) { return c.servidor ? m.servidor && m.clienteId === c.id : m.para === c.email || m.para === c.telefone; });
     body.innerHTML = '<p class="small muted" style="margin-bottom:12px">Mensagens enviadas a você pelos canais habilitados. Neste protótipo os envios são simulados; uma falha de envio não desfaz a reserva nem duplica a confirmação.' + rf("RF25", "RF68", "RF85") + "</p>" +
       (msgs.length ? '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Data</th><th>Canal</th><th>Assunto</th><th>Situação</th></tr></thead><tbody>' + msgs.map(function (m) { return "<tr><td>" + FC.dtBR(m.agendadoPara || m.data) + "</td><td>" + esc(m.canal) + "</td><td><strong>" + esc(m.assunto) + '</strong><br><span class="small muted">' + esc(m.corpo) + "</span></td><td>" + esc(m.status) + "</td></tr>"; }).join("") + "</tbody></table></div>" : '<div class="box empty">Nenhuma mensagem.</div>');
   }

@@ -343,9 +343,9 @@
       '<div class="radio-cards" role="radiogroup">' +
       '<label class="radio-card"><input type="radio" name="c-modo" value="eu"' + (modo === "eu" ? " checked" : "") + "><strong>Eu vou dirigir</strong><span class=\"small muted\">Conferimos sua habilitação.</span></label>" +
       '<label class="radio-card"><input type="radio" name="c-modo" value="outro"' + (modo === "outro" ? " checked" : "") + "><strong>Outra pessoa vai dirigir</strong><span class=\"small muted\">Informe a habilitação do condutor principal.</span></label>" +
-      '<label class="radio-card"><input type="radio" name="c-modo" value="motorista"' + (modo === "motorista" ? " checked" : "") + (mots.length ? "" : " disabled") + "><strong>Quero um motorista Falls Car</strong><span class=\"small muted\">" + (mots.length ? mots.length + " motorista(s) disponível(is)" : "Nenhum motorista disponível nesta loja e período") + "</span></label></div>" +
+      (!sel.plano ? '<label class="radio-card"><input type="radio" name="c-modo" value="motorista"' + (modo === "motorista" ? " checked" : "") + (mots.length ? "" : " disabled") + '><strong>Contratar motorista Falls Car</strong><span class="small muted">' + (mots.length ? "Custo adicional mostrado no resumo." : "Nenhum motorista disponível para este veículo e período.") + "</span></label>" : "") + "</div>" +
       '<div id="c-detalhe" style="margin-top:20px"></div></section>' +
-      '<section class="box"><h3>Condutores adicionais' + rf("RF63") + "</h3><p class=\"small muted\">Cada condutor adicional tem a habilitação validada separadamente. Limite atual: " + FC.cfg().maxCondutoresAdicionais + " (parâmetro de demonstração — DP04). Motorista contratado não conta como condutor adicional.</p>" +
+      '<section class="box"><h3>Condutores adicionais' + rf("RF63") + "</h3><p class=\"small muted\">Cada condutor adicional tem a habilitação validada separadamente. Limite atual: " + FC.cfg().maxCondutoresAdicionais + " (parâmetro de demonstração — DP04).</p>" +
       '<ul class="stack" style="list-style:none;margin-top:12px" id="c-adic">' + (sel.condutores || []).map(function (c, i) {
         var av = FC.avaliaCondutor(c, v, sel.fim, c.nome);
         return '<li class="store"><strong>' + esc(c.nome) + "</strong> · CNH " + esc(c.categoria) + " · validade " + FC.dataBR(c.validade) + "<br>" + (av.ok ? '<span class="status status--ok">Elegível</span>' : '<span class="status status--bad">Não elegível</span> <span class="small">' + av.motivos.map(esc).join(" ") + "</span>") + ' <button class="btn btn--link small" type="button" data-rm="' + i + '">Remover</button></li>';
@@ -365,13 +365,13 @@
           var av = FC.avaliaCondutor(cli.cnh, v, sel.fim, "Você");
           d.innerHTML = '<p class="small">Habilitação cadastrada: categoria <strong>' + esc(cli.cnh.categoria) + "</strong>, validade " + FC.dataBR(cli.cnh.validade) + (cli.cnh.restricoes.length ? ", restrições: " + esc(cli.cnh.restricoes.join(", ")) : "") + ". Situação do documento: <strong>" + esc(cli.cnh.status) + "</strong>.</p>" + resultado(av);
         } else {
-          d.innerHTML = '<p class="small muted" style="margin-bottom:12px">' + (cli ? "Você ainda não cadastrou sua CNH. Informe os dados abaixo (envie a imagem depois em Minha conta > Documentos)." : "Informe os dados da sua CNH. Você poderá entrar na conta na etapa 3.") + rf("RF74") + "</p>" + cnhForm("eu", sel.condutorPrincipal) + '<button class="btn btn--ghost btn--sm" type="button" id="eu-val" style="margin-top:12px">Validar habilitação</button><div id="eu-res"></div>';
-          $("#eu-val", d).addEventListener("click", function () { sel.condutorPrincipal = lerCnh(d, "eu"); FC.save(); $("#eu-res", d).innerHTML = resultado(FC.avaliaCondutor(sel.condutorPrincipal, v, sel.fim, "Você")); });
+          d.innerHTML = '<p class="small muted" style="margin-bottom:12px">' + (cli ? "Você ainda não cadastrou sua CNH. Informe os dados abaixo (envie a imagem depois em Minha conta > Documentos)." : "Informe os dados da sua CNH. Você poderá entrar na conta na etapa 3.") + rf("RF74") + "</p>" + cnhForm("eu", sel.condutorPrincipal) + '<button class="btn btn--ghost btn--sm" type="button" id="eu-validar" style="margin-top:12px">Validar habilitação</button><div id="eu-res"></div>';
+          $("#eu-validar", d).addEventListener("click", function () { sel.condutorPrincipal = lerCnh(d, "eu"); FC.save(); $("#eu-res", d).innerHTML = resultado(FC.avaliaCondutor(sel.condutorPrincipal, v, sel.fim, "Você")); });
         }
         sel.motorista = null;
       } else if (modo === "outro") {
-        d.innerHTML = cnhForm("cp", sel.condutorPrincipal) + '<button class="btn btn--ghost btn--sm" type="button" id="cp-val" style="margin-top:12px">Validar habilitação</button><div id="cp-res"></div>';
-        $("#cp-val", d).addEventListener("click", function () { sel.condutorPrincipal = lerCnh(d, "cp"); FC.save(); $("#cp-res", d).innerHTML = resultado(FC.avaliaCondutor(sel.condutorPrincipal, v, sel.fim, sel.condutorPrincipal.nome || "Condutor")); });
+        d.innerHTML = cnhForm("cp", sel.condutorPrincipal) + '<button class="btn btn--ghost btn--sm" type="button" id="cp-validar" style="margin-top:12px">Validar habilitação</button><div id="cp-res"></div>';
+        $("#cp-validar", d).addEventListener("click", function () { sel.condutorPrincipal = lerCnh(d, "cp"); FC.save(); $("#cp-res", d).innerHTML = resultado(FC.avaliaCondutor(sel.condutorPrincipal, v, sel.fim, sel.condutorPrincipal.nome || "Condutor")); });
         sel.motorista = null;
       } else {
         var mots = FC.motoristasElegiveis(v, sel.lojaRetirada, sel.inicio, sel.fim);
@@ -571,7 +571,7 @@
       sel.aceite = { versao: FC.db.termosVersao, data: new Date().toISOString(), autor: cli.nome, precoAceito: FC.calcularPreco(sel, { clienteId: cli.id }).total };
       var eu = sel.condutorModo === "eu";
       var corpo = { veiculoId: sel.veiculoId, lojaRetirada: sel.lojaRetirada, lojaDevolucao: sel.lojaDevolucao || sel.lojaRetirada, inicio: new Date(sel.inicio).toISOString(), fim: new Date(sel.fim).toISOString(),
-        motorista: sel.condutorModo === "motorista" ? sel.motorista : null, protecoes: sel.protecoes || [], acessorios: sel.acessorios || [], km: sel.km || null, cupom: sel.cupom || null, plano: sel.plano || null,
+        motorista: sel.condutorModo === "motorista" ? sel.motorista : null, protecoes: sel.protecoes || [], acessorios: sel.acessorios || [], km: sel.km || null, cupom: sel.cupom || null, plano: sel.plano || null, ear: !!sel.ear,
         condutorPrincipal: sel.condutorModo === "motorista" ? null : { proprio: eu, cnh: eu && cli.cnh ? cli.cnh : sel.condutorPrincipal },
         condutores: (sel.condutores || []).map(function (c) { return { nome: c.nome, cnh: c }; }), aceite: { versao: sel.aceite.versao } };
       var bt = this; bt.disabled = true;
@@ -602,7 +602,7 @@
       [["credito", "Cartão de crédito"], ["debito", "Cartão de débito"], ["pix", "Pix"]].map(function (m, i) { return '<label class="radio-card"><input type="radio" name="pg-met" value="' + m[0] + '"' + (i === 0 ? " checked" : "") + "><strong>" + m[1] + "</strong></label>"; }).join("") + "</div></fieldset>" +
       '<div id="pg-detalhe" style="margin-top:16px"></div>' +
       '<div class="box" style="margin-top:16px;background:#fff8e6"><h3 class="small" style="font-size:14px">Simulador de pagamento — ambiente de demonstração' + rf("RF84", "RNF04") + '</h3><p class="small muted">Nenhuma cobrança real é feita. Escolha o resultado que o “provedor” deve devolver:</p>' +
-      '<select class="sel" id="pg-sim" style="margin-top:8px"><option value="aprovado">Aprovar</option><option value="recusado">Recusar</option><option value="pendente">Deixar pendente</option><option value="aprovado_tardio">Aprovar depois da expiração do bloqueio</option></select></div>' +
+      '<select class="sel" id="pg-sim" aria-label="Resultado do pagamento simulado" style="margin-top:8px"><option value="aprovado">Aprovar</option><option value="recusado">Recusar</option><option value="pendente">Deixar pendente</option><option value="aprovado_tardio">Aprovar depois da expiração do bloqueio</option></select></div>' +
       '<div class="note" style="margin-top:16px">' + icon("shield", 16) + "<span>Pague somente nesta página ou no link enviado ao seu e-mail cadastrado. A Falls Car não pede senha, código por telefone nem depósito em conta de terceiros. Não armazenamos dados do cartão." + rf("RF61", "RNF07") + "</span></div>" +
       '<div id="pg-msg"></div><div class="row row--between" style="margin-top:24px">' + (ctx === "site" ? '<button class="btn btn--ghost" type="button" id="pg-cancel">Desistir e liberar a unidade</button>' : "<span></span>") + '<button class="btn btn--primary btn--large" type="button" id="pg-pagar">Pagar ' + brl(FC.valorAgora(r)) + "</button></div></section>" +
       '<template id="pg-tpl-credito"><div class="form-grid">' + FC.fld("Número do cartão", '<input class="inp" id="pg-num" inputmode="numeric" autocomplete="off" placeholder="4111 1111 1111 1111">') + FC.fld("Nome impresso", '<input class="inp" id="pg-nome" autocomplete="off">') + FC.fld("Validade", '<input class="inp" id="pg-val" placeholder="MM/AA" autocomplete="off">') + FC.fld("CVV", '<input class="inp" id="pg-cvv" inputmode="numeric" maxlength="4" autocomplete="off">') +
@@ -649,7 +649,7 @@
     // reserva do site: pagamento na API (idempotente por idEvento); assistida na área da empresa: simulador local
     var tentativa = null;
     function processar(metodo, nParc, resultado) {
-      if (!r.servidor) return Promise.resolve(FC.processarPagamento(r.codigo, metodo, nParc, resultado));
+      if (!r.servidor) return Promise.resolve(ctx === "site" ? { erro: "Esta reserva foi criada na versão local antiga. Inicie uma nova reserva para que o pagamento seja registrado no servidor." } : FC.processarPagamento(r.codigo, metodo, nParc, resultado));
       // mesma tentativa reenviada (ex.: rede caiu) usa o mesmo idEvento: o servidor não cobra de novo
       var idEvento = tentativa && tentativa.resultado === resultado ? tentativa.id : FC.uid("PG");
       tentativa = { id: idEvento, resultado: resultado };
@@ -686,7 +686,7 @@
     var v = $("#pg-volta", view);
     if (v) { v.addEventListener("click", function () { sel.codigoPendente = null; sel.step = 4; FC.save(); FC.render(); }); return; }
     var r = FC.reservaByCodigo(sel.codigoPendente);
-    FC.bindPagamento(view, r, function (rr, msg) { FC.db.rascunho = null; FC.save(); FC.toast(msg, rr.estado === "confirmada" ? "ok" : "bad"); FC.go("#/confirmacao/" + rr.codigo); }, "site");
+    FC.bindPagamento(view, r, function (rr, msg) { FC.db.rascunho = null; FC.save(); if(rr.servidor&&rr.estado==="confirmada"&&FC.carregarMensagens)FC.carregarMensagens(); FC.toast(msg, rr.estado === "confirmada" ? "ok" : "bad"); FC.go("#/confirmacao/" + rr.codigo); }, "site");
   }
 
   /* ---------- Confirmação e comprovantes (RF25, RF50, RF66, RF68) ---------- */
@@ -704,13 +704,13 @@
     var lr = FC.lojaById(r.lojaRetirada);
     var ok = r.estado === "confirmada";
     view.innerHTML = '<div class="container page"><div class="grid-2"><div class="stack">' +
-      '<div class="box" style="text-align:center">' + (ok ? '<p class="status status--ok" style="margin:0 auto">Reserva confirmada</p>' : FC.badgeEstado(r.estado)) +
+      '<div class="box" style="text-align:center">' + (ok ? '<h1 class="t-h2">Reserva confirmada</h1>' : FC.badgeEstado(r.estado)) +
       '<p class="small muted" style="margin-top:12px">Código da reserva' + rf("RF50") + '</p><p class="code-big">' + esc(r.codigo) + "</p>" +
       '<p class="small muted">Guarde este código. Ele identifica a reserva, mas sozinho não dá acesso a ela.</p></div>' +
       (r.estado === "excecao" ? '<div class="note note--bad">' + icon("alert", 16) + "<span>O pagamento foi aprovado depois que a unidade deixou de estar disponível. Nenhum outro veículo foi reservado sem a sua escolha e o reembolso integral foi iniciado. Nossa equipe vai entrar em contato com alternativas." + rf("RF81") + "</span></div>" : "") +
       '<div class="box"><h3>Instruções de retirada' + rf("RF37") + "</h3><p><strong>" + esc(lr.nome) + "</strong><br>" + esc(lr.endereco) + "<br>" + esc(FC.horarioTexto(lr)) + "<br>" + esc(lr.telefone) + '</p><p class="small" style="margin-top:8px">' + esc(lr.instrucoes) + "</p></div>" +
       '<div class="box"><h3>Documentos' + rf("RF25", "RF66") + '</h3><div class="row"><button class="btn btn--ghost" type="button" data-doc="comprovante">' + icon("doc", 16) + 'Comprovante</button><button class="btn btn--ghost" type="button" data-doc="contrato">' + icon("doc", 16) + 'Contrato (simulado)</button><button class="btn btn--ghost" type="button" data-doc="recibo">' + icon("doc", 16) + "Recibo (sem validade fiscal)</button></div>" +
-      '<p class="small muted" style="margin-top:12px">Enviamos a confirmação para ' + esc(cli.email) + " e agendamos lembretes de retirada e devolução (caixa de saída simulada)." + rf("RF68", "RF85") + "</p></div>" +
+      '<p class="small muted" style="margin-top:12px">Registramos a confirmação para ' + esc(cli.email) + " e lembretes de retirada e devolução na caixa de saída simulada. Nenhuma mensagem externa é enviada." + rf("RF68", "RF85") + "</p></div>" +
       '<a class="btn btn--primary" href="#/conta">Ver em Minhas reservas</a></div>' + FC.resumoReservaBox(r) + "</div></div>";
     FC.bindDocs(view, r);
   });
@@ -740,7 +740,7 @@
   FC.termosHtml = function () {
     return '<div class="doc"><p><strong>Versão ' + esc(FC.db.termosVersao) + "</strong> — texto de demonstração, sujeito a revisão jurídica.</p><ol style=\"margin-left:18px\">" +
       "<li>A reserva só é confirmada após o pagamento aprovado e a verificação de disponibilidade e elegibilidade.</li>" +
-      "<li>Somente condutores com habilitação compatível e registrados na reserva podem dirigir. Motorista contratado não autoriza outra pessoa a conduzir.</li>" +
+      "<li>Somente condutores com habilitação compatível e registrados na reserva podem dirigir.</li>" +
       "<li>O cliente reserva uma unidade específica. Substituição só ocorre com aceite, salvo indisponibilidade comprovada, quando oferecemos alternativas.</li>" +
       "<li>Proteções, acessórios e quilometragem seguem o que foi escolhido e discriminado no resumo.</li>" +
       "<li>Cancelamento e alteração seguem a política vigente exibida antes do aceite.</li>" +

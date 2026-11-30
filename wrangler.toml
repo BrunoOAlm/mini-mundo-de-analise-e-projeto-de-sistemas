@@ -15,3 +15,6 @@ migrations_dir = "server/migracoes"
 # iterações do PBKDF2 das senhas: o plano gratuito do Workers limita a CPU por requisição; 10 000 cabe nesse limite
 # (o formato guardado registra as iterações, então dá para subir depois sem perder as senhas existentes)
 PBKDF2_ITER = "10000"
+
+# Somente protótipo acadêmico: permite ver o código na caixa simulada.
+SIMULAR_MENSAGENS = "true"

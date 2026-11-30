@@ -101,14 +101,14 @@
 
   FC.telaLoginAdmin = function (view) {
     view.innerHTML = '<div class="container"><div class="pnl pnl-login"><form class="t pnl-login__card" novalidate aria-labelledby="la-t">' +
-      '<svg class="pnl-login__logo" viewBox="0 0 1362 375" aria-hidden="true"><use href="#i-logo"/></svg>' +
+      FC.logo("branca", "pnl-login__logo") +
       '<h1 class="pnl-login__marca" id="la-t">Falls<b>Car</b></h1><p class="pnl-login__sub">Área da empresa</p>' +
       '<label for="la-email">E-mail</label><input id="la-email" type="email" autocomplete="username" required>' +
       '<label for="la-senha">Senha</label><input id="la-senha" type="password" autocomplete="current-password" required>' +
       '<p class="pnl-login__erro" id="la-erro" role="alert" hidden></p>' +
       '<button class="pnl-btn" type="submit">Entrar</button>' +
       '<button class="pnl-link" type="button" id="la-esqueci">Esqueci minha senha</button>' +
-      '<p class="pnl-login__nota">Protótipo: a senha é verificada no navegador; a proteção real vem com o backend.</p></form></div></div>';
+      '<p class="pnl-login__nota">Protótipo: operações compartilhadas exigem sessão da equipe no servidor.</p></form></div></div>';
     var form = $("form", view), erro = $("#la-erro", view);
     $("#la-email", view).focus();
     form.addEventListener("submit", function (e) {

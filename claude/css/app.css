@@ -1314,3 +1314,30 @@ body:not(.is-admin) .group-card:hover img { transform: translateX(4px) scale(1.0
 .vnav__emp svg { fill: currentColor; }
 .vnav-wrap--light .vnav__emp { border-color: rgba(17,17,17,.18); }
 @media (max-width: 1100px) { .vnav__emp { display: none; } } /* no celular, "Área da empresa" fica no menu */
+
+/* Resumo e revisão podem quebrar linhas sem cortar valores ou aceites. */
+.grid-2>*,.form-grid>*,.reservation>*,.price-lines li>span{min-width:0}
+.price-lines li{gap:12px}.price-lines li>span:first-child{overflow-wrap:anywhere}
+.price-lines li>span:last-child{flex-shrink:0}
+.summary dd,.summary dt{overflow-wrap:anywhere}.steps{min-width:0;max-width:100%}
+@media(max-width:600px){.form-grid{grid-template-columns:minmax(0,1fr)}.grid-2{grid-template-columns:minmax(0,1fr)}input,select,textarea{max-width:100%;font-size:16px}.steps{flex-wrap:wrap}.price-total,.price-sep{gap:12px;flex-wrap:wrap}}
+.admin__toggle{display:none}
+@media(max-width:700px){
+  .admin__toggle{display:flex;align-items:center;gap:10px;min-height:48px;width:100%;padding:0 16px;border:0;background:var(--c-surface-contrast);color:#fff;font:inherit;text-align:left}
+  .admin__toggle:focus-visible{outline:3px solid var(--c-accent);outline-offset:-3px}
+  .admin__side{display:none}
+  .admin__side.is-open{display:flex}
+}
+
+/* Logo Falls Car em imagem (branca em fundo escuro, preta em fundo claro) */
+.logo-img { display: block; width: auto; max-width: none; flex-shrink: 0; }
+.vnav__logo .logo-img { height: 42px; }
+.vnav__logo .logo-img--escura { display: none; }
+.vnav-wrap--light .vnav__logo .logo-img--clara { display: none; }
+.vnav-wrap--light .vnav__logo .logo-img--escura { display: block; }
+.ft-logo .logo-img { height: 50px; }
+.logo .logo-img { height: 38px; }
+img.pnl-login__logo { width: auto; height: 66px; }
+img.entrada__logo { width: auto; height: 92px; }
+.fa-logo .fa-logo__img { height: 30px; margin: 0 auto; }
+@media (max-width: 760px) { .vnav__logo .logo-img { height: 36px; } .ft-logo .logo-img { height: 44px; } }

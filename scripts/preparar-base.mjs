@@ -17,8 +17,10 @@ function dia(agora, dias, hora) {
 }
 
 export async function gerarSQL(FC, agora) {
-  const linhas = ["DELETE FROM cupons_uso;", "DELETE FROM eventos;", "DELETE FROM pagamentos;", "DELETE FROM ocupacao;", "DELETE FROM reservas;",
-    "DELETE FROM sessoes;", "DELETE FROM tentativas;", "DELETE FROM clientes;"];
+  const linhas = ["DELETE FROM mensagens;", "DELETE FROM pedidos_privacidade;", "DELETE FROM consumos_recuperacao;", "DELETE FROM recuperacoes;",
+    "DELETE FROM reembolsos;", "DELETE FROM ocupacao_acessorios;", "DELETE FROM comandos_reserva;", "DELETE FROM cupons_uso;",
+    "DELETE FROM eventos;", "DELETE FROM pagamentos;", "DELETE FROM ocupacao;", "DELETE FROM reservas;",
+    "DELETE FROM sessoes_empresa;", "DELETE FROM sessoes;", "DELETE FROM tentativas;", "DELETE FROM clientes;"];
   const clientes = FC.buildSeed().clientes.filter((c) => EXEMPLOS.indexOf(c.id) >= 0);
   for (const c of clientes) {
     const cnh = c.cnh ? { numero: c.cnh.numero, categoria: c.cnh.categoria, validade: c.cnh.validade, restricoes: c.cnh.restricoes || [], status: c.cnh.status } : null;
@@ -55,7 +57,7 @@ export async function gerarSQL(FC, agora) {
 }
 
 // rodando direto: imprime o SQL
-if (import.meta.url === "file:///" + process.argv[1].replace(/\\/g, "/") || import.meta.url.endsWith(process.argv[1].replace(/\\/g, "/"))) {
+if (process.argv[1] && decodeURIComponent(import.meta.url).endsWith(process.argv[1].replace(/\\/g, "/"))) {
   const { createRequire } = await import("node:module");
   const require = createRequire(import.meta.url);
   const { carregar } = require("../tests/carregar.js");
