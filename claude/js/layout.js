@@ -171,7 +171,8 @@ var US = '<svg viewBox="0 0 22 22" aria-hidden="true"><rect width="22" height="2
     // Página inicial fica em figma/; o resto do site fica em claude/. Troca de pasta levando a busca junto.
     if (FC.PAGINA === "inicio" ? key !== "inicio" : (key === "inicio" || (!admin && !FC.routes[key]))) {
       FC.guardarEstado();
-      location.replace((FC.PAGINA === "inicio" ? FC.URL_SITE : FC.URL_INICIO) + (key === "inicio" ? "" : location.hash));
+      // rota desconhecida no site vai para o início sem o hash; levar o hash faria o início devolver para cá sem parar
+      location.replace((FC.PAGINA === "inicio" ? FC.URL_SITE : FC.URL_INICIO) + (key === "inicio" || (FC.PAGINA !== "inicio" && !FC.routes[key]) ? "" : location.hash));
       return;
     }
     if (admin && !FC.routes.admin) {
