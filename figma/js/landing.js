@@ -20,8 +20,10 @@
       '<i class="entrada__barra"></i><p class="entrada__som">Toque para entrar</p></div>';
     document.body.appendChild(tela); document.documentElement.classList.add("com-entrada");
     var saiu = false, timer;
-    function sair() {
+    function sair(ev) {
       if (saiu) return; saiu = true; clearTimeout(timer);
+      // saída por toque/tecla é gesto do usuário: liga o som do vídeo do topo (a saída automática continua muda)
+      if (ev) { FC.audioHero = FC.audioHero || { mudo: true, pausado: false }; FC.audioHero.mudo = false; if (FC._somHero) FC._somHero(); }
       ["pointerdown", "keydown"].forEach(function (t) { document.removeEventListener(t, sair); });
       document.documentElement.classList.remove("com-entrada"); tela.classList.add("is-saindo");
       setTimeout(function () { tela.parentNode && tela.parentNode.removeChild(tela); }, 700);
@@ -70,7 +72,7 @@
       '<video class="vhero__video" autoplay muted loop playsinline preload="metadata" disablepictureinpicture disableremoteplayback controlslist="nodownload nofullscreen noplaybackrate noremoteplayback" poster="' + FC.HERO_POSTER + '" aria-hidden="true" tabindex="-1"><source src="' + FC.HERO_VIDEO + '" type="video/mp4"></video>' +
       '<div class="vhero__shade" aria-hidden="true"></div>' +
       FC.heroNav() +
-      '<div class="hero-media" role="group" aria-label="Controles do vídeo"><button type="button" id="hero-som" aria-label="Ativar som" aria-pressed="false">' + icon("volume", 20) + '<span>Ativar som</span></button><button type="button" id="hero-pausa" aria-label="Pausar vídeo">' + icon("pause", 20) + '<span>Pausar</span></button></div>' +
+      '<div class="hero-media" role="group" aria-label="Controles do vídeo"><button type="button" id="hero-som" aria-label="Ativar som" aria-pressed="false">' + icon("volume", 20) + '<span>Ativar som</span></button></div>' +
       '<div class="vhero__content"><h1 class="vhero__title" id="vhero-t">Vá além do destino.</h1>' +
       '<p class="vhero__sub">Carros selecionados para tornar cada viagem <br class="br-desk">mais confortável, segura e inesquecível.</p>' +
       FC.heroSearch(b) + (extra || "") + "</div>" +
@@ -80,7 +82,7 @@
     var vid = $(".vhero__video", view), hero = $(".vhero", view);
     if (!vid || !hero) return;
     if (FC._limparHero) FC._limparHero();
-    var som = $("#hero-som", view), pausa = $("#hero-pausa", view);
+    var som = $("#hero-som", view);
     var preferencia = FC.audioHero || { mudo: true, pausado: false };
     FC.audioHero = preferencia;
     var reduz = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -91,12 +93,12 @@
       som.setAttribute("aria-label", preferencia.mudo ? "Ativar som" : "Silenciar vídeo");
       som.setAttribute("aria-pressed", String(!preferencia.mudo));
       $("span", som).textContent = preferencia.mudo ? "Ativar som" : "Silenciar";
-      pausa.setAttribute("aria-label", preferencia.pausado ? "Reproduzir vídeo" : "Pausar vídeo");
-      $("span", pausa).textContent = preferencia.pausado ? "Reproduzir" : "Pausar";
     }
-    function tocar() { var p = vid.play(); if (p && p.catch) p.catch(function () { preferencia.mudo = true; preferencia.pausado = true; atualiza(); }); }
-    som.addEventListener("click", function () { preferencia.mudo = !preferencia.mudo; atualiza(); if (!preferencia.pausado) tocar(); });
-    pausa.addEventListener("click", function () { preferencia.pausado = !preferencia.pausado; if (preferencia.pausado) vid.pause(); else tocar(); atualiza(); });
+    // navegador recusou tocar com som (sem gesto do usuário): segue tocando mudo
+    function tocar() { var p = vid.play(); if (p && p.catch) p.catch(function () { if (!vid.muted) { preferencia.mudo = true; atualiza(); vid.play().catch(function () {}); } }); }
+    som.addEventListener("click", function () { preferencia.mudo = !preferencia.mudo; preferencia.pausado = false; atualiza(); tocar(); });
+    // o toque em "Toque para entrar" é o gesto que libera o áudio: o vídeo já começa com som
+    FC._somHero = function () { if (!vid.isConnected) return; preferencia.mudo = false; atualiza(); if (!preferencia.pausado) tocar(); };
     function rolar() { if (!vid.isConnected) { FC._limparHero(); return; } atualiza(); }
     FC._limparHero = function () { vid.pause(); vid.muted = true; window.removeEventListener("scroll", rolar); FC._limparHero = null; };
     window.addEventListener("scroll", rolar, { passive: true });
