@@ -209,7 +209,7 @@ var US = '<svg viewBox="0 0 22 22" aria-hidden="true"><rect width="22" height="2
       sair.disabled = true;
       FC.api("POST", "/empresa/sair", {}).then(function (r) {
         if (!r.ok) { FC.toast("Não foi possível encerrar a sessão da empresa. Tente novamente.", "bad"); sair.disabled = false; return; }
-        FC.audit("Logout administrativo", "sessão", "", "ok"); FC.db.sessao.adminId = null; FC.save(); FC.go("#/admin");
+        FC.audit("Logout administrativo", "sessão", "", "ok"); FC.esquecerEmpresaServidor(); FC.go("#/admin");
       }).catch(function () { FC.toast("Não foi possível encerrar a sessão da empresa. Tente novamente.", "bad"); sair.disabled = false; });
     });
     var pc = $("#pref-cookies");

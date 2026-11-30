@@ -126,7 +126,7 @@
   function vistoriaForm(prefix, d) {
     d = d || {};
     return '<div class="form-grid">' + FC.fld("Data e hora", '<input class="inp" type="datetime-local" id="' + prefix + '-dt" value="' + (d.data ? FC.isoDate(d.data) + "T" + FC.horaBR(d.data) : FC.isoDate(new Date()) + "T" + FC.horaBR(new Date())) + '">') +
-      FC.fld("Quilometragem", '<input class="inp" type="number" min="0" id="' + prefix + '-km" value="' + (d.km || "") + '">') +
+      FC.fld("Quilometragem", '<input class="inp" type="number" min="0" id="' + prefix + '-km" value="' + esc(d.km || "") + '">') +
       FC.fld("Combustível", '<select class="sel" id="' + prefix + '-fuel">' + ["Cheio", "3/4", "1/2", "1/4", "Reserva"].map(function (x) { return "<option" + (d.combustivel === x ? " selected" : "") + ">" + x + "</option>"; }).join("") + "</select>") +
       FC.fld("Fotos da vistoria", '<input class="inp" type="file" id="' + prefix + '-fotos" accept="image/*" multiple style="padding:8px">') +
       FC.fld("Vistoria e divergências", '<textarea class="txt" id="' + prefix + '-vis">' + esc(d.vistoria || "") + "</textarea>", null, "span-all") +
@@ -139,11 +139,11 @@
   function dtVistoria(body, r, c, v) {
     var podeV = FC.pode("vistoria") || FC.adminAtual().perfil === "gestor";
     var h = '<div class="grid-2"><section class="box"><h3>Retirada' + rf("RF27") + "</h3>" + (r.checkin ? '<div class="note note--ok" style="margin-bottom:12px">' + icon("check", 16) + "<span>Check-in online em " + FC.dtBR(r.checkin.data) + " · token <strong>" + esc(r.checkin.token) + "</strong>. Confira documento e CNH no balcão.</span></div>" : "");
-    if (r.retirada) h += '<p class="small">Por ' + esc(r.retirada.operador) + " em " + FC.dtBR(r.retirada.data) + "<br>Km " + r.retirada.km + " · combustível " + esc(r.retirada.combustivel) + "<br>Vistoria: " + esc(r.retirada.vistoria) + (r.retirada.fotos && r.retirada.fotos.length ? "<br>Fotos: " + esc(r.retirada.fotos.join(", ")) : "") + "<br>Aceite do cliente: " + (r.retirada.aceite ? "sim" : "não") + "</p>";
+    if (r.retirada) h += '<p class="small">Por ' + esc(r.retirada.operador) + " em " + FC.dtBR(r.retirada.data) + "<br>Km " + esc(r.retirada.km) + " · combustível " + esc(r.retirada.combustivel) + "<br>Vistoria: " + esc(r.retirada.vistoria) + (r.retirada.fotos && r.retirada.fotos.length ? "<br>Fotos: " + esc(r.retirada.fotos.join(", ")) : "") + "<br>Aceite do cliente: " + (r.retirada.aceite ? "sim" : "não") + "</p>";
     else if (r.estado === "confirmada" && podeV) h += vistoriaForm("rt", { km: v.km }) + '<button class="btn btn--primary" type="button" id="rt-ok" style="margin-top:12px">Registrar retirada e iniciar locação</button>';
     else h += '<p class="small muted">' + (r.estado === "confirmada" ? "Somente operador de frota ou gestor registra a retirada." : "Disponível quando a reserva estiver confirmada.") + "</p>";
     h += '</section><section class="box"><h3>Devolução' + rf("RF27", "RF92") + "</h3>";
-    if (r.devolucao) h += '<p class="small">Por ' + esc(r.devolucao.operador) + " em " + FC.dtBR(r.devolucao.data) + "<br>Km " + r.devolucao.km + " · combustível " + esc(r.devolucao.combustivel) + "<br>Vistoria: " + esc(r.devolucao.vistoria) + "<br>Aceite do cliente: " + (r.devolucao.aceite ? "sim" : "não") + "</p>";
+    if (r.devolucao) h += '<p class="small">Por ' + esc(r.devolucao.operador) + " em " + FC.dtBR(r.devolucao.data) + "<br>Km " + esc(r.devolucao.km) + " · combustível " + esc(r.devolucao.combustivel) + "<br>Vistoria: " + esc(r.devolucao.vistoria) + "<br>Aceite do cliente: " + (r.devolucao.aceite ? "sim" : "não") + "</p>";
     else if (r.estado === "em_andamento" && podeV) h += vistoriaForm("dv", { km: (r.retirada || {}).km }) + '<p class="small muted" style="margin-top:8px">A locação é encerrada mesmo que existam cobranças posteriores; elas ficam vinculadas como pendências financeiras.</p><button class="btn btn--primary" type="button" id="dv-ok" style="margin-top:12px">Registrar devolução e encerrar locação</button>';
     else h += '<p class="small muted">Disponível durante a locação.</p>';
     h += "</section></div>";

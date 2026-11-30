@@ -7,7 +7,7 @@ import { mensagemPublica, pedidoPublico } from "./comunicacoes.mjs";
 const escopo=(u,r)=>u.lojas.includes("*")||u.lojas.includes(r.lojaRetirada)||u.lojas.includes(r.lojaDevolucao);
 export async function entrarEmpresa(ctx,d){
   const u=ctx.FC.db.usuarios.find(u=>u.ativo&&u.email===String(d.ident||"").trim().toLowerCase());
-  const ident="empresa:"+String(d.ident||"").toLowerCase(),agora=ctx.agora().getTime();
+  const ident="empresa:"+String(d.ident||"").trim().toLowerCase(),agora=ctx.agora().getTime();
   const t=await ctx.db.prepare("SELECT n,ate FROM tentativas WHERE ident=?").bind(ident).first();
   if(t?.ate>agora)return {erro:"Acesso temporariamente bloqueado.",status:429};
   if(!u||u.senhaHash!==ctx.FC.hash(String(d.senha||""))){const n=(t?.n||0)+1;await ctx.db.prepare("INSERT INTO tentativas(ident,n,ate) VALUES(?,?,?) ON CONFLICT(ident) DO UPDATE SET n=excluded.n,ate=excluded.ate").bind(ident,n,n>=5?agora+600000:0).run();return {erro:"E-mail ou senha incorretos.",status:401};}
@@ -29,6 +29,8 @@ export async function reservasEmpresa(ctx,u){
   const ids=new Set(reservas.map(r=>r.clienteId));
   const pedidosRaw=(await ctx.db.prepare("SELECT * FROM pedidos_privacidade ORDER BY criado_em DESC").all()).results;
   if(u.perfil==="gestor")pedidosRaw.forEach(p=>ids.add(p.cliente_id));
+  // frota não tem clientes nem atendimento: recebe só nome e dados de habilitação para a vistoria, sem LGPD e mensagens
+  if(u.perfil==="frota")return {reservas,clientes:clientes.filter(c=>ids.has(c.id)).map(c=>({id:c.id,nome:c.nome,cnh:c.cnh?{categoria:c.cnh.categoria,validade:c.cnh.validade,status:c.cnh.status}:null})),pedidos:[],mensagens:[]};
   const mensagensRaw=(await ctx.db.prepare("SELECT * FROM mensagens ORDER BY criado_em DESC").all()).results;
   return {reservas,clientes:clientes.filter(c=>ids.has(c.id)).map(perfilPublico),
     pedidos:pedidosRaw.filter(p=>ids.has(p.cliente_id)).map(pedidoPublico),

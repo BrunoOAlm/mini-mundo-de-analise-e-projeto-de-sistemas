@@ -97,7 +97,7 @@
   function lembrar(r){bases[r.codigo]={reserva:JSON.parse(JSON.stringify(r)),texto:JSON.stringify(proj(r))};}
   var guardar=FC.guardarReservaServidor;
   FC.guardarReservaServidor=function(r){var antes=aplicando;aplicando=true;var local=guardar(r);if(bases&&bases[r.codigo])lembrar(local);aplicando=antes;return local;};
-  FC.carregarEmpresa=function(){return FC.api("GET","/empresa/reservas").then(function(x){if(!x.ok){if(x.status===401){FC.db.sessao.adminId=null;FC.save();}FC.toast(x.dados.erro,"bad");return x;}aplicando=true;
+  FC.carregarEmpresa=function(){return FC.api("GET","/empresa/reservas").then(function(x){if(!x.ok){if(x.status===401)FC.esquecerEmpresaServidor();FC.toast(x.dados.erro,"bad");return x;}aplicando=true;
     x.dados.clientes.forEach(function(c){var local=FC.clienteById(c.id);if(local)Object.assign(local,c,{servidor:true});else FC.db.clientes.push(Object.assign({servidor:true},c));});
     x.dados.reservas.forEach(function(r){var local=FC.guardarReservaServidor(r);lembrar(local);});
     FC.db.lgpd=FC.db.lgpd.filter(function(p){return !p.servidor;}).concat(x.dados.pedidos||[]);

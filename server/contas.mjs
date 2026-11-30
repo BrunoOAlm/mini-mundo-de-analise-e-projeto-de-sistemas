@@ -90,7 +90,9 @@ export async function pedirRecuperacao(ctx,d){
   await ctx.db.prepare("INSERT INTO tentativas(ident,n,ate) VALUES(?,1,?) ON CONFLICT(ident) DO UPDATE SET ate=excluded.ate").bind("rec:"+email,agora+60000).run();
   const codigo=String(crypto.getRandomValues(new Uint32Array(1))[0]%1000000).padStart(6,"0");
   if(c)await ctx.db.batch([ctx.db.prepare("UPDATE recuperacoes SET usado=1 WHERE cliente_id=?").bind(c.id),ctx.db.prepare("INSERT INTO recuperacoes(id,cliente_id,codigo_hash,expira_em) VALUES(?,?,?,?)").bind(id,c.id,await sha256hex(id+codigo),iso(agora+(ctx.FC.cfg().codigoValidadeMin||10)*60000))]);
-  return {recuperacao:{id,msg:"Se o e-mail estiver cadastrado, o código será enviado.",...(ctx.simularMensagens?{mensagemSimulada:c?"Código de uso único: "+codigo+". Ambiente acadêmico, envio simulado.":"Nenhuma mensagem nesta caixa simulada."}:{})}};
+  // a caixa simulada só mostra o código das contas de exemplo públicas (seed de dados.js); para as demais o código nunca sai na resposta
+  const demo=ctx.simularMensagens&&c&&ctx.FC.db.clientes.some(x=>x.email===email);
+  return {recuperacao:{id,msg:"Se o e-mail estiver cadastrado, o código será enviado.",...(demo?{mensagemSimulada:"Código de uso único: "+codigo+". Ambiente acadêmico, envio simulado."}:{})}};
 }
 export async function redefinirSenha(ctx,d){
   const rec=await ctx.db.prepare("SELECT * FROM recuperacoes WHERE id=?").bind(String(d.id||"")).first();
@@ -105,12 +107,14 @@ export async function redefinirSenha(ctx,d){
 
 export async function entrar(ctx, ident, senha) {
   const cfg = ctx.FC.cfg(), agoraMs = ctx.agora().getTime();
-  const chave = String(ident || "").trim().toLowerCase();
+  // bloqueio pela identidade canônica (e-mail, ou CPF formatado), com prefixo próprio: variações do mesmo CPF
+  // dividem o contador e o login não consegue escrever na chave "rec:" da recuperação
+  const bruto = String(ident || "").trim().toLowerCase(), digitos = soDigitos(bruto);
+  const chave = "login:" + (!bruto.includes("@") && digitos.length === 11 ? ctx.FC.mascaraCPF(digitos) : bruto);
   const t = (await ctx.db.prepare("SELECT n, ate FROM tentativas WHERE ident = ?").bind(chave).first()) || { n: 0, ate: 0 };
   if (t.ate > agoraMs) return { erro: "Muitas tentativas. Tente novamente em alguns minutos ou recupere sua senha.", status: 429 };
-  const dig = soDigitos(chave);
-  let l = await ctx.db.prepare("SELECT * FROM clientes WHERE email = ?").bind(chave).first();
-  if (!l && dig.length === 11) l = await ctx.db.prepare("SELECT * FROM clientes WHERE doc = ?").bind(ctx.FC.mascaraCPF(dig)).first();
+  let l = await ctx.db.prepare("SELECT * FROM clientes WHERE email = ?").bind(bruto).first();
+  if (!l && !bruto.includes("@") && digitos.length === 11) l = await ctx.db.prepare("SELECT * FROM clientes WHERE doc = ?").bind(ctx.FC.mascaraCPF(digitos)).first();
   if (!l || !(await confereSenha(String(senha || ""), l.senha_hash))) {
     let n = (t.ate && t.ate <= agoraMs ? 0 : t.n) + 1, ate = 0;
     if (n >= cfg.loginMaxTentativas) { ate = agoraMs + cfg.loginBloqueioMin * 60000; n = 0; }

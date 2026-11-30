@@ -1,4 +1,4 @@
-import { obterReserva, validar } from "./reservas.mjs";
+import { obterReserva, validar, cobrancasDoPlano } from "./reservas.mjs";
 import { gravarRecursos, erroConcorrencia } from "./recursos.mjs";
 import { novoToken } from "./cripto.mjs";
 
@@ -73,7 +73,13 @@ export async function comandoCliente(ctx, cliente, codigo, acao, p = {}) {
     if(!p.aceite || p.total!==v.preco.total)return falha("Refaça a cotação e aceite o novo total.",409);
     if(v.aPagarAgora>0 && (!['pix','credito','debito'].includes(p.metodo)||p.resultado!=="aprovado"))return falha("A diferença precisa ser aprovada no simulador antes da alteração.");
     if(v.aPagarAgora>0)extra.push(q("INSERT INTO pagamentos(id_evento,reserva_codigo,metodo,parcelas,valor,resultado,criado_em) VALUES(?,?,?,?,?,?,?)",p.idEvento||novoToken(),codigo,p.metodo,1,v.aPagarAgora,"aprovado",agora));
-    if(v.diferenca<0)reembolsar(-v.diferenca,"Diferença de alteração");
+    if(v.diferenca<0&&r.preco.semanal&&v.preco.semanal){
+      // plano semanal encurtado: devolve só o que passou do devido pelas semanas já pagas e refaz a agenda
+      const nova=cobrancasDoPlano(v.preco,r.inicio,new Date(r.criadoEm||agora)),antigas=novo.cobrancasSemanais||[];
+      nova.forEach(c=>{const a=antigas.find(x=>x.semana===c.semana);if(a&&a.status==="paga")Object.assign(c,{status:"paga",pagoEm:a.pagoEm,idEvento:a.idEvento});});
+      const devido=nova.filter(c=>c.status==="paga").reduce((n,c)=>n+c.valor,0);
+      reembolsar(Math.min(-v.diferenca,pagoLiquido(r)-devido),"Diferença de alteração");novo.cobrancasSemanais=nova;
+    }else if(v.diferenca<0)reembolsar(-v.diferenca,"Diferença de alteração");
     if(v.agendar){
       const anteriores=novo.cobrancasSemanais || [], qtd=v.preco.semanal.semanas- (r.preco.semanal?.semanas||0);
       const cent=Math.round(v.diferenca*100), base=Math.floor(cent/qtd), inicio=new Date(r.inicio).getTime();

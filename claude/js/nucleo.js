@@ -617,10 +617,21 @@
     var haviaSessaoServidor = !!(c && c.servidor);
     if (c && c.servidor) {
       FC.db.reservas = FC.db.reservas.filter(function (r) { return !(r.servidor && r.clienteId === id); });
+      FC.db.saida = FC.db.saida.filter(function (m) { return !(m.servidor && m.clienteId === id); });
+      FC.db.lgpd = FC.db.lgpd.filter(function (p) { return !(p.servidor && p.clienteId === id); });
       if (c.preexistente) { delete c.servidor; delete c.preexistente; }
       else FC.db.clientes = FC.db.clientes.filter(function (x) { return x.id !== id; });
     }
     FC.db.sessao.clienteId = null; if (haviaSessaoServidor) FC.db.rascunho = null; FC.save();
+  };
+  // fim da sessão da empresa: o que veio do servidor (clientes, reservas, LGPD, mensagens de outros) não fica no navegador
+  FC.esquecerEmpresaServidor = function () {
+    var meu = FC.db.sessao.clienteId;
+    FC.db.clientes = FC.db.clientes.filter(function (c) { return !c.servidor || c.id === meu; });
+    FC.db.reservas = FC.db.reservas.filter(function (r) { return !r.servidor || r.clienteId === meu; });
+    FC.db.lgpd = FC.db.lgpd.filter(function (p) { return !p.servidor || p.clienteId === meu; });
+    FC.db.saida = FC.db.saida.filter(function (m) { return !m.servidor || m.clienteId === meu; });
+    FC.db.sessao.adminId = null; FC.save();
   };
   // ao abrir qualquer página: quem tem sessão no servidor continua logado (o refresh não desloga)
   FC.sessaoCliente = function () {

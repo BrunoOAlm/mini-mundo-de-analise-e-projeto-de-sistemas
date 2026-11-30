@@ -40,7 +40,8 @@ export async function ocupados(ctx, inicio, fim) {
 async function precoNoServidor(ctx, cliente, s) {
   const FC = ctx.FC;
   // usos de cupom e "primeira locação" vêm do banco; o cálculo é síncrono, sem intercalar com outras requisições
-  const usos = (await ctx.db.prepare("SELECT codigo, COUNT(*) AS n FROM cupons_uso GROUP BY codigo").all()).results;
+  // só conta uso de reserva viva: cancelada ou bloqueio vencido sem pagamento devolve a cota do cupom
+  const usos = (await ctx.db.prepare("SELECT u.codigo, COUNT(*) AS n FROM cupons_uso u JOIN reservas r ON r.codigo = u.reserva_codigo WHERE r.estado <> 'cancelada' AND NOT (r.pagamento <> 'aprovado' AND r.bloqueio_expira <= ?) GROUP BY u.codigo").bind(iso(ctx.agora())).all()).results;
   const validas = (await ctx.db.prepare("SELECT estado FROM reservas WHERE cliente_id = ? AND estado IN ('encerrada', 'em_andamento')").bind(cliente.id).all()).results;
   FC.db.cupons.forEach((c) => { const u = usos.find((x) => x.codigo === c.codigo); c.usos = (FC._usosBase[c.codigo] || 0) + (u ? u.n : 0); });
   FC.db.reservas = validas.map((r) => ({ clienteId: cliente.id, estado: r.estado }));
@@ -58,7 +59,7 @@ export function limparCnh(c) {
   return {
     numero: String(c.numero || "").replace(/[^0-9A-Za-z-]/g, "").slice(0, 20),
     categoria: CATEGORIAS.indexOf(String(c.categoria || "").toUpperCase()) >= 0 ? String(c.categoria).toUpperCase() : "",
-    validade: isNaN(validade) ? "" : validade.toISOString().slice(0, 10),
+    validade: isNaN(validade) || validade.getUTCFullYear() < 1900 || validade.getUTCFullYear() > 2100 ? "" : validade.toISOString().slice(0, 10),
     restricoes: Array.isArray(c.restricoes) ? c.restricoes.slice(0, 5).map((x) => String(x).slice(0, 60)) : [],
     status: "pendente",
     ...(c.arquivo && /\.(pdf|jpe?g|png)$/i.test(String(c.arquivo.nome)) && Number(c.arquivo.tamanho)>0 && Number(c.arquivo.tamanho)<=5*1024*1024 ? {arquivo:{nome:String(c.arquivo.nome).slice(0,150),tipo:String(c.arquivo.tipo||"").slice(0,60),tamanho:Number(c.arquivo.tamanho),armazenamento:"metadados (simulado)"}} : {})
@@ -91,6 +92,9 @@ export function validar(ctx, cliente, s, existente = false) {
   else {
     if (!existente && ini.getTime() < agora.getTime() + (FC.cfg().antecedenciaMin || 0) * 60000) campos.inicio = "A retirada precisa ser no futuro.";
     if (fim <= ini) campos.fim = "A devolução precisa ser depois da retirada.";
+    // ano de 4 dígitos e período limitado; grava ISO normalizado (os gatilhos de ocupação comparam texto)
+    else if (ini.getUTCFullYear() < 2000 || fim.getUTCFullYear() > 2100 || fim - ini > 366 * 86400000) campos.fim = "Período de locação fora do permitido.";
+    else { s.inicio = iso(ini); s.fim = iso(fim); }
   }
   if (!s.aceite || !s.aceite.versao) campos.aceite = "É preciso aceitar os termos, o preço e a política de cancelamento.";
   const extras = FC.validarExtras(s, false);
