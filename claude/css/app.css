@@ -1330,14 +1330,3 @@ body:not(.is-admin) .group-card:hover img { transform: translateX(4px) scale(1.0
 }
 
 /* Logo Falls Car em imagem (branca em fundo escuro, preta em fundo claro) */
-.logo-img { display: block; width: auto; max-width: none; flex-shrink: 0; }
-.vnav__logo .logo-img { height: 42px; }
-.vnav__logo .logo-img--escura { display: none; }
-.vnav-wrap--light .vnav__logo .logo-img--clara { display: none; }
-.vnav-wrap--light .vnav__logo .logo-img--escura { display: block; }
-.ft-logo .logo-img { height: 50px; }
-.logo .logo-img { height: 38px; }
-img.pnl-login__logo { width: auto; height: 66px; }
-img.entrada__logo { width: auto; height: 92px; }
-.fa-logo .fa-logo__img { height: 30px; margin: 0 auto; }
-@media (max-width: 760px) { .vnav__logo .logo-img { height: 36px; } .ft-logo .logo-img { height: 44px; } }
